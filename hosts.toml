@@ -10,7 +10,7 @@ remote_tasks_root = "~/tasks"
 datasets_root = "~/datasets"
 models_root = "/home/models"
 default_image = "quay.io/ascend/vllm-ascend:nightly-releases-v0.34.0-310p@sha256:9d47a3bb2b6a9b53e2317de41c57c7c6da3c4e2883f92abd16e11815f5c63cca"
-notes = "共享主机；选卡核对 HBM/进程/容器归属；邻卡活跃时仅作探索参考。"
+notes = "共享主机；按 numa_map 严格绑核，选卡核对 HBM/进程/容器归属并走卡级原子锁，记录邻卡负载状态。"
 
 [hosts.41_20002]
 ssh = "41_20002"

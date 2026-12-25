@@ -165,7 +165,10 @@ def render_report(res: dict[str, Any]) -> str:
     lines.append(f"# {res['tier']} 验收报告 — `{res['candidate']}`")
     lines.append("")
     lines.append(f"- **时间 (UTC)**：{res['timestamp_utc']} | **判定**：`{verdict}`")
-    lines.append(f"- **环境**：模型 `{srv['model']}` | 设备 `{srv['device'] or '-'}` | 镜像 `{srv['image'] or '-'}` | Commit `{srv['framework_commit'] or '-'}`")
+    lines.append(
+        f"- **环境**：模型 `{srv['model']}` | 设备 `{srv['device'] or '-'}` | NUMA/CPU `{srv.get('numa_cpus') or '-'}` "
+        f"| 邻卡 `{srv.get('neighbor_status') or '-'}` | 镜像 `{srv['image'] or '-'}` | Commit `{srv['framework_commit'] or '-'}`"
+    )
     cap_tok = f"{cap['capacity_tokens']:,} tokens" if cap.get("capacity_tokens") is not None else "-"
     cap_parts = [f"容量 `{cap_tok}`"]
     if cap.get("num_blocks") is not None:
@@ -267,6 +270,9 @@ def _collect_diagnostics(res: dict[str, Any], spec_extended: bool) -> list[str]:
     diags: list[str] = []
     if spec_extended:
         diags.append("eval_spec.json 新增了扩展项，若基线缺少对应项需补齐参照")
+    nb = str((res.get("server") or {}).get("neighbor_status") or "")
+    if any(k in nb.lower() for k in ("busy", "active", "high")) or any(k in nb for k in ("活跃", "繁忙", "占用")):
+        diags.append(f"共享机邻卡活跃（{nb}），边缘性能差异建议同槽位背靠背 A/B 复核")
     if res["kv_cache_capacity"].get("capacity_tokens") is None:
         diags.append("未能自动采集启动 KV Cache token 容量（建议传入 --server-log 或确保 /metrics 可访问）")
     for name, p in (res.get("perf") or {}).items():
@@ -319,7 +325,8 @@ def main() -> int:
     ap.add_argument("--metrics-interval", type=float, default=1.0)
     ap.add_argument("--server-log"); ap.add_argument("--kv-cache-tokens", type=int)
     ap.add_argument("--image", default=""); ap.add_argument("--framework-commit", default="")
-    ap.add_argument("--device", default=""); ap.add_argument("--launch-cmd", default="")
+    ap.add_argument("--device", default=""); ap.add_argument("--numa-cpus", default="")
+    ap.add_argument("--neighbor-status", default=""); ap.add_argument("--launch-cmd", default="")
     ap.add_argument("--ref-result", help="Baseline s4.eval.v1 result.json for automatic judgment")
     ap.add_argument("--aa-result", action="append", help="Additional baseline A/A result.json")
     ap.add_argument("--mode", default="release", choices=["explore", "release"])
@@ -477,7 +484,8 @@ def main() -> int:
         "timestamp_utc": _now_iso(),
         "server": {
             "url": args.url, "model": args.model, "image": args.image,
-            "framework_commit": args.framework_commit, "device": args.device, "launch_cmd": args.launch_cmd,
+            "framework_commit": args.framework_commit, "device": args.device,
+            "numa_cpus": args.numa_cpus, "neighbor_status": args.neighbor_status, "launch_cmd": args.launch_cmd,
         },
         "kv_cache_capacity": kv_cap,
         "spec_path": str(args.spec) if args.spec else None,
