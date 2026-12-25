@@ -1,13 +1,7 @@
 __pycache__/
 *.pyc
-.pytest_cache/
 .DS_Store
-harness/state/
 tasks/*
 !tasks/_template/
 tasks/_template/**
-!tasks/_template/task.toml
 !tasks/_template/README.md
-!tasks/_template/verifier/
-!tasks/_template/verifier/adapter.py
-!tasks/_template/verifier/remote.py

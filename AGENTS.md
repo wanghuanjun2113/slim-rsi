@@ -8,51 +8,36 @@
 5. **反馈轻快，验证服务于迭代**：验证成本必须与改动风险匹配——用最低成本的快速验证拦截绝大多数错误，把昂贵的全面验收留给高价值里程碑，并让探索与验证并行，绝不让验证反噬优化时间。
 
 ## 2. 配置信息
-- **服务器资源**：见 [harness/hosts.toml](harness/hosts.toml)。空闲 NPU 卡均可直接使用；无空闲资源时，等待释放后再开始。
-- **任务目录**：执行 `./bin/harness-ctl init-task [简名] --host <name>` 创建（ID 格式 `YYYYMMDD_NN[_<简名>]`，按日期+当日序号区分先后）。本地与远端保持相同结构，大文件统一放远端：
+- **服务器资源**：见 [hosts.toml](hosts.toml)。空闲 NPU 卡均可直接使用；无空闲资源时，等待释放后再开始。
+- **任务目录**：在 `tasks/` 下新建 `YYYYMMDD_NN[_<简名>]`（日期 + 当日递增序号，如 `20261225_01_qwen36`），复制 [tasks/_template/README.md](tasks/_template/README.md) 起步。本地与远端（`<remote_tasks_root>/<task_id>/`）保持相同结构，大文件统一放远端：
 
 | 路径 | 说明 |
 | :--- | :--- |
 | `README.md` | 任务主文档：先写**原始任务描述**（目标及模型、硬件、特定/通用场景等约束），再写**基线**（配置与性能数据），最后逐条写**优化记录**（为什么做、做了什么、效果、耗时、经验教训） |
 | `baseline/` | 存放基线相关配置、数据与产物（大文件放远端同路径） |
 | `candidates/NN_<name>/` | 按序号编号的优化候选，每个目录对应 `README.md` 一条优化记录；内部放必要文件、不做严格约束，大文件（日志、profile、缓存等）放远端同路径 |
-| `task.toml`、`verifier/` | 内核最小运行配置；测评独占脚本与适配器 |
-
-- **只读边界**：`harness/kernel/`、`bin/`、`tests/`、`harness/state/` 对优化 Agent 只读禁改；`kernel-seal` 仅限人工维护者。
 
 ## 3. 搜索策略
 - **第一性原理剖析**：不从“业界或现有框架怎么改”出发，先通过 Profiling 拆清端到端瓶颈（计算 / 访存 / 通信 / Host 开销），区分真实暴露耗时与被重叠掩盖的耗时，直接追问：产出等价结果最少需要多少计算、访存与通信？若从零设计该如何消除瓶颈？
 - **大刀优先于微调**：距总目标尚远时（如目标降 50% 延迟），优先推进 Amdahl 理论上限 ≥10% 的结构性重构，不过早沉迷 1% 级微调。
-- **停滞熔断 + Clean-Room 重置**：同一思路连续 2~3 次有效实验增益 `<2%`，或单路线耗时过长（约 2 小时），立即止损并简述差距归因；随后新开干净只读上下文，仅输入「硬件规格 + Profiling 耗时拆解 + `anti_patterns.md`」（屏蔽历史补丁思路），另起 3 个正交大方案。
+- **停滞熔断 + Clean-Room 重置**：同一思路连续 2~3 次有效实验增益 `<2%`，或单路线耗时过长（约 2 小时），立即止损并简述差距归因；随后新开干净只读上下文，仅输入「硬件规格 + Profiling 耗时拆解 + `memory/anti_patterns.md`」（屏蔽历史补丁思路），另起 3 个正交大方案。
 - **与测试异步并行**：测评占卡期间严禁干等，立刻推进下一条正交路线、Profiling 或 L0 单测；结果回传后优先核对假设并剪枝。
 
 ## 4. 测试策略
-- **角色与账本**：优化 Agent（主会话）负责开发、L0-/L0 自检与冻结交付包（`hash-bundle`），禁自跑 `eval` 或改测评脚本；独立测评 Agent（`inference_verifier`）独占 `eval`，仅写入 `harness/state/ledger.jsonl` 的成绩有效，且禁改被测代码。
+- **独立裁判与留证审计**：优化 Agent（主会话）负责开发、L0-/L0 自检与提交不可变补丁/配置，**严禁自跑正式 L2/L3 验收、触碰盲测题或自报最终成绩**；独立测评 Agent（`inference_verifier`）全权维护测评脚本与盲测集、执行正式测试、核验远端资源释放，并将**原始启动命令、各场景指标、逐项精度与远端日志路径**如实落盘到 `baseline/` 或对应 `candidates/NN_<name>/`（禁改被测代码）。
 
 | 阶段 | 时间参考 | 验证节奏与策略 |
 | :--- | :--- | :--- |
-| **基线锚定** | 30~60 min | 独占 L2 锁 `stock_ref`（可选 `stock_aa`），再限时调高杠杆配置；仅过精度且净正收益者晋升 `tuned_baseline` |
+| **基线锚定** | 30~60 min | 先独占 L2 测原版建立质量与性能基线，再限时调高杠杆配置；仅过精度且净正收益者作为调优基线 |
 | **L0- / L0 轻验** | 秒 ~ 1 min | **日常主力**：零卡 CPU/数值单测、单卡算子微基准；小优化在此验证即保留，绝不拿半小时端到端当单测 |
-| **L1 短窗快筛** | ≤ 10 min | **按需可选**（非独占）；仅大改有端到端风险或阶段冒烟时用；零接触盲测题，缩长度须先锁同协议 `l1_ref` |
+| **L1 短窗快筛** | ≤ 10 min | **按需可选**（非独占）；仅大改有端到端风险或阶段冒烟时用；零接触盲测题，缩长度须配同长度基线对照 |
 | **L2 合并终审** | ~30 min | **里程碑验收**（独占）：多个 L0-/L0 有效的正交小优化合并打包一次过 L2；仅组合回退时再二分消融 |
 | **L3 夜间全量** | ~8 h | 按需独占长稳与全量精度复核 |
 
 - **效率红灯**：测试等待与排障超过总耗时 **40%~50%**，或连续 3 次上卡测试无新代码落地，立即暂停重测并反思测试粒度。
-- **精度与泛化**：公开精度 0.5pp 净过、超 3pp（小样本按 `min(8%, max(3%, 2/n))`）硬拒、波动带 `inconclusive` 永不自动放行（同交付包最多 1 次大 N + AB/BA `confirm`），后续 L2 复测失败自动撤榜；性能矩阵最差场景 `>=0.98`，且 Verifier 须独立补充 1~2 项对优化 Agent 不可见的泛化检查（自然语料、边界长度、跨并发一致等）。
-- **测评命令与释放核验**（仅 `inference_verifier` 执行；失败、超时 exit 124 或暂停时须核实 `cleanup_status=released`）：
-
-```bash
-./bin/harness-ctl guard-check --repo "$REPO" && ./bin/harness-ctl status --task "$TASK" && ./bin/harness-ctl slots --tp "$TP"
-./bin/harness-ctl eval --task "$TASK" --tier l2 --repo "$REPO" --role stock_ref --candidate stock --exclusive
-./bin/harness-ctl eval --task "$TASK" --tier l1 --repo "$REPO" --role l1_ref --candidate stock --no-exclusive      # 仅需短窗L1时
-./bin/harness-ctl eval --task "$TASK" --tier l2 --repo "$REPO" --role tuned_baseline --candidate "$TUNED" --exclusive
-./bin/harness-ctl eval --task "$TASK" --tier l1 --repo "$REPO" --candidate "$CAND" --bundle-sha256 "$SHA" --no-exclusive # 按需
-./bin/harness-ctl eval --task "$TASK" --tier l2 --repo "$REPO" --candidate "$CAND" --bundle-sha256 "$SHA" --exclusive
-./bin/harness-ctl eval --task "$TASK" --tier l2 --repo "$REPO" --role confirm --candidate "$CAND" --bundle-sha256 "$SHA" --exclusive
-```
-
-- **回传必填**：`task_id / candidate / bundle_sha256 / tier / role`｜`run_id / stock_ref_run_id / baseline_run_id / kernel_sha256`｜`slot / exclusive / 实际协议 / cleanup_status / 泛化项`｜`passed / verdict / accuracy_status / failure_reasons`｜`主指标加权与最差比 / 逐项精度差 / 耗时与卡分 / 下一步建议`。
+- **同条件对比与精度红线**：严禁跨长度/跨配置直接算加速比；公开精度 0.5pp 内通过、超 3pp（小样本按 `min(8%, max(3%, 2/n))`）硬拒、波动带未决永不自动放行（同一方案最多 1 次大 N + AB/BA 复核，仍未决即退回），后续复测失败则撤销原结论；多长度×多并发矩阵最差场景 `>=0.98`，测评 Agent 须独立补充 1~2 项对优化 Agent 不可见的泛化检查（自然语料、边界长度、跨并发一致等）。
+- **资源无痕释放**：每轮测试结束、失败、超时或暂停时，必须确认远端服务与容器已停止、NPU 卡与端口完全释放，不污染他人或后续实验。
 
 ## 5. 知识经验管理
-- **任务经验库**：每个任务的 `tasks/<task_id>/README.md` 持续记录做了什么、做了哪些优化、效果、耗时及可复用经验；开新任务前用 `grep '^<!-- INDEX:' tasks/*/README.md` 按硬件/模型挑 1~2 篇参考，不全量加载。
-- **跨任务热记忆**：`harness/memory/anti_patterns.md` 踩坑即记（提交前必查）；`playbooks.md` 仅收过 L2/L3 且绑定 `run_id` 的做法。两者均作先验参考，与实测冲突一律以实测为准。
+- **任务经验库**：每个任务的 `tasks/<task_id>/README.md` 持续记录做了什么、优化过程、效果、耗时与经验教训；开新任务前用 `grep '^<!-- INDEX:' tasks/*/README.md` 按硬件/模型挑 1~2 篇参考，不全量加载。
+- **跨任务热记忆**：[memory/anti_patterns.md](memory/anti_patterns.md) 踩坑即记（提交优化前必查）；[memory/playbooks.md](memory/playbooks.md) 仅收通过正式 L2/L3 验收的做法。两者均作先验参考，与实测冲突一律以实测为准。
