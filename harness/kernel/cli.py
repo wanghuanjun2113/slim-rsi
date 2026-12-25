@@ -12,17 +12,22 @@ from .slots import SlotManager
 
 def _emit(data: Any) -> None: print(json.dumps(data, indent=2, ensure_ascii=False))
 
-def _init_task(cfg, slug: str, host: str | None) -> dict[str, Any]:
-    tid = f"{datetime.date.today():%Y%m%d}_{slug.strip().replace(' ', '_')}"
-    dst = cfg.root / "tasks" / tid
-    if dst.exists(): raise FileExistsError(f"Task already exists: {dst}")
-    shutil.copytree(cfg.root / "tasks/_template", dst)
+def _init_task(cfg, slug: str = "", host: str | None = None) -> dict[str, Any]:
+    day = f"{datetime.date.today():%Y%m%d}"
+    tdir = cfg.root / "tasks"; tdir.mkdir(exist_ok=True)
+    seqs = [int(p.name.split("_")[1]) for p in tdir.glob(f"{day}_*") if len(p.name.split("_")) >= 2 and p.name.split("_")[1].isdigit()]
+    clean = slug.strip().replace(" ", "_")
+    tid = f"{day}_{max(seqs, default=0) + 1:02d}" + (f"_{clean}" if clean else "")
+    dst = tdir / tid
+    shutil.copytree(tdir / "_template", dst)
     (dst / "candidates").mkdir(exist_ok=True)
     hinfo = load_host(cfg, host)
-    toml_p = dst / "task.toml"
-    txt = toml_p.read_text("utf-8").replace("CHANGE_ME_task_id", tid)
-    if host: txt = txt.replace("CHANGE_ME_host", host)
-    toml_p.write_text(txt, "utf-8")
+    for fname in ("task.toml", "README.md"):
+        p = dst / fname
+        if p.is_file():
+            txt = p.read_text("utf-8").replace("CHANGE_ME_task_id", tid)
+            if host: txt = txt.replace("CHANGE_ME_host", host)
+            p.write_text(txt, "utf-8")
     rroot = f"{hinfo['remote_tasks_root'].rstrip('/')}/{tid}" if hinfo.get("remote_tasks_root") else f"<remote_tasks_root>/{tid}"
     return {"task_id": tid, "local_dir": str(dst), "remote_dir": rroot, "host": host or "unset"}
 
@@ -34,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("guard-check").add_argument("--repo", default=".")
     sub.add_parser("kernel-seal")
     sub.add_parser("hash-bundle").add_argument("bundle_dir")
-    it = sub.add_parser("init-task"); it.add_argument("slug"); it.add_argument("--host")
+    it = sub.add_parser("init-task"); it.add_argument("slug", nargs="?", default=""); it.add_argument("--host")
     ev = sub.add_parser("eval")
     ev.add_argument("--task", required=True); ev.add_argument("--tier", required=True, choices=["l1", "l2", "l3"])
     ev.add_argument("--repo", required=True); ev.add_argument("--candidate", required=True)

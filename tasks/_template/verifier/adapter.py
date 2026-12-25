@@ -21,7 +21,7 @@ def main() -> int:
         "benchmarks": json.loads(os.environ["HARNESS_BENCHMARKS_JSON"]),
     }
     remote = Path(__file__).with_name("remote.py")
-    # For remote hosts: ["ssh", req["host"]["ssh"], "python3", f"{req['remote_root']}/runtime/remote.py"]
+    # For remote hosts: ["ssh", req["host"]["ssh"], "python3", f"{req['remote_root']}/candidates/{args.candidate}/remote.py"]
     return subprocess.run([sys.executable, str(remote)], input=json.dumps(req), text=True, check=False).returncode
 
 if __name__ == "__main__":

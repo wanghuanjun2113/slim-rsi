@@ -7,7 +7,7 @@ tasks/*
 !tasks/_template/
 tasks/_template/**
 !tasks/_template/task.toml
-!tasks/_template/LESSONS.md
+!tasks/_template/README.md
 !tasks/_template/verifier/
 !tasks/_template/verifier/adapter.py
 !tasks/_template/verifier/remote.py

@@ -60,8 +60,12 @@ class RedlineTests(unittest.TestCase):
         return evaluate(self.cfg, tier, self.repo, cand, task="t1", role=role, **kw)
 
     def test_host_init_task_and_direct_batched_l2_flow(self) -> None:
-        info = _init_task(self.cfg, "q36_h1_lat", "h1")
-        self.assertEqual(info["remote_dir"], f"/remote/s4/{info['task_id']}")
+        i1 = _init_task(self.cfg, "q36_h1_lat", "h1")
+        i2 = _init_task(self.cfg, "q38_h1_lat", "h1")
+        self.assertTrue(i1["task_id"].endswith("_01_q36_h1_lat"))
+        self.assertTrue(i2["task_id"].endswith("_02_q38_h1_lat"))
+        self.assertTrue((Path(i1["local_dir"]) / "README.md").is_file())
+        self.assertEqual(i1["remote_dir"], f"/remote/s4/{i1['task_id']}")
         self.assertEqual(load_task_config(self.cfg, "t1").remote_root, "/remote/s4/t1")
         self.assertTrue(self._eval("l2", "stock", "stock_ref")["passed"])
         # Direct batched L2 without mandatory L1 succeeds and updates leaderboard

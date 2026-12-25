@@ -9,23 +9,20 @@
 
 ## 2. 配置信息
 - **服务器资源**：见 [harness/hosts.toml](harness/hosts.toml)。空闲 NPU 卡均可直接使用；无空闲资源时，等待释放后再开始。
-- **任务目录**：执行 `./bin/harness-ctl init-task <slug> --host <name>` 创建（命名 `YYYYMMDD_<slug>`），本地与远端同 ID 对应，轻文本留本地、大文件留远端：
+- **任务目录**：执行 `./bin/harness-ctl init-task [简名] --host <name>` 创建，任务 ID 采用 `YYYYMMDD_NN[_<简名>]`（日期 + 当日递增序号），本地与远端保持相同结构，大文件留远端：
 
-| 位置 | 目录 / 文件 | 用途 |
+| 路径 | 本地 `tasks/<task_id>/` | 远端 `<remote_tasks_root>/<task_id>/` |
 | :--- | :--- | :--- |
-| **本地** `tasks/<id>/` | `task.toml`、`LESSONS.md` | 任务配置与预算；任务总结与热点摘要 |
-| | `candidates/<c>/` | 冻结补丁、配置与说明（禁写成绩） |
-| | `verifier/` | 测评独占方案与本机适配器 |
-| **远端** `<remote_tasks_root>/<id>/` | `runtime/` | 隔离容器与按代码摘要隔离的编译缓存 |
-| | `runs/<run_id>/` | 服务全量日志与逐题明细 |
-| | `profiles/` | Profiling 原始数据（关任务前抽摘要回本地） |
+| `README.md` | 人机可读总览：做了什么、优化方案、效果、耗时与经验 | — |
+| `task.toml`、`verifier/` | 最小运行配置；测评独占脚本与适配器 | — |
+| `candidates/NN_<name>/` | 按序号编号的每次验证（方案 + 详细验证结果，一眼区分新旧） | 同目录存放大文件（日志、profile、编译缓存等） |
 
 - **只读边界**：`harness/kernel/`、`bin/`、`tests/`、`harness/state/` 对优化 Agent 只读禁改；`kernel-seal` 仅限人工维护者。
 
 ## 3. 搜索策略
 - **第一性原理剖析**：不从“业界或现有框架怎么改”出发，先通过 Profiling 拆清端到端瓶颈（计算 / 访存 / 通信 / Host 开销），区分真实暴露耗时与被重叠掩盖的耗时，直接追问：产出等价结果最少需要多少计算、访存与通信？若从零设计该如何消除瓶颈？
 - **大刀优先于微调**：距总目标尚远时（如目标降 50% 延迟），优先推进 Amdahl 理论上限 ≥10% 的结构性重构，不过早沉迷 1% 级微调。
-- **停滞熔断 + Clean-Room 重置**：同一思路连续 2~3 次有效实验增益 `<2%`，或耗尽单路线预算（约 2 小时 / 25% 探索预算），立即止损并简述差距归因；随后新开干净只读上下文，仅输入「硬件规格 + Profiling 耗时拆解 + `anti_patterns.md`」（屏蔽历史补丁思路），另起 3 个正交大方案。
+- **停滞熔断 + Clean-Room 重置**：同一思路连续 2~3 次有效实验增益 `<2%`，或单路线耗时过长（约 2 小时），立即止损并简述差距归因；随后新开干净只读上下文，仅输入「硬件规格 + Profiling 耗时拆解 + `anti_patterns.md`」（屏蔽历史补丁思路），另起 3 个正交大方案。
 - **与测试异步并行**：测评占卡期间严禁干等，立刻推进下一条正交路线、Profiling 或 L0 单测；结果回传后优先核对假设并剪枝。
 
 ## 4. 测试策略
@@ -53,8 +50,8 @@
 ./bin/harness-ctl eval --task "$TASK" --tier l2 --repo "$REPO" --role confirm --candidate "$CAND" --bundle-sha256 "$SHA" --exclusive
 ```
 
-- **回传必填**：`task_id / candidate / bundle_sha256 / tier / role`｜`run_id / stock_ref_run_id / baseline_run_id / kernel_sha256`｜`slot / exclusive / 实际协议 / cleanup_status / 泛化项`｜`passed / verdict / accuracy_status / failure_reasons`｜`主指标加权与最差比 / 逐项精度差 / 本次与累计卡分 / 下一步建议`。
+- **回传必填**：`task_id / candidate / bundle_sha256 / tier / role`｜`run_id / stock_ref_run_id / baseline_run_id / kernel_sha256`｜`slot / exclusive / 实际协议 / cleanup_status / 泛化项`｜`passed / verdict / accuracy_status / failure_reasons`｜`主指标加权与最差比 / 逐项精度差 / 耗时与卡分 / 下一步建议`。
 
 ## 5. 知识经验管理
-- **原始任务库**：关闭任务前将已验收改动、死路与 `<20 KB` Profiling 热点写入 `tasks/<id>/LESSONS.md`；开新任务前用 `grep '^<!-- INDEX:' tasks/*/LESSONS.md` 按硬件/模型挑 1~2 篇精读，不全量加载。
+- **任务经验库**：每个任务的 `tasks/<task_id>/README.md` 持续记录做了什么、做了哪些优化、效果、耗时及可复用经验；开新任务前用 `grep '^<!-- INDEX:' tasks/*/README.md` 按硬件/模型挑 1~2 篇参考，不全量加载。
 - **跨任务热记忆**：`harness/memory/anti_patterns.md` 踩坑即记（提交前必查）；`playbooks.md` 仅收过 L2/L3 且绑定 `run_id` 的做法。两者均作先验参考，与实测冲突一律以实测为准。
