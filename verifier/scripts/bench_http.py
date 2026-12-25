@@ -81,7 +81,8 @@ def _make_perf_body(args: argparse.Namespace, prompt: Any) -> dict[str, Any]:
 def run_perf(args: argparse.Namespace) -> dict[str, Any]:
     endpoint = f"{args.url.rstrip('/')}/{'chat/completions' if args.chat else 'completions'}"
     if args.prompts:
-        rows = [json.loads(l) for l in Path(args.prompts).read_text("utf-8").splitlines() if l.strip()]
+        with Path(args.prompts).open("r", encoding="utf-8", newline="\n") as fh:
+            rows = [json.loads(l) for l in fh if l.strip()]
         prompts = [r.get("prompt_ids") or r.get("prompt") or r.get("question") for r in rows]
     else:
         base_words = " ".join(f"w{i % 997}" for i in range(max(1, args.input_len)))
@@ -149,10 +150,11 @@ def _kl_pos(p_lp: dict[str, float], q_lp: dict[str, float]) -> float:
 
 def run_logprobs(args: argparse.Namespace) -> dict[str, Any]:
     endpoint = f"{args.url.rstrip('/')}/{'chat/completions' if args.chat else 'completions'}"
-    prompts = (
-        [json.loads(l).get("prompt") or json.loads(l).get("question") for l in Path(args.prompts).read_text("utf-8").splitlines() if l.strip()]
-        if args.prompts else DEFAULT_LOGPROB_PROMPTS
-    )
+    if args.prompts:
+        with Path(args.prompts).open("r", encoding="utf-8", newline="\n") as fh:
+            prompts = [d.get("prompt") or d.get("question") for l in fh if l.strip() and (d := json.loads(l))]
+    else:
+        prompts = DEFAULT_LOGPROB_PROMPTS
     records = []
     for idx, p in enumerate(prompts):
         body: dict[str, Any] = {"model": args.model, "max_tokens": args.max_tokens, "temperature": 0.0}

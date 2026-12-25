@@ -5,3 +5,5 @@ tasks/*
 !tasks/_template/
 tasks/_template/**
 !tasks/_template/README.md
+verifier/datasets/*.jsonl
+verifier/datasets/*.parquet

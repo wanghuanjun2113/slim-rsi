@@ -26,6 +26,12 @@ def _extract_pred(text: str, task: str) -> str:
             text = m.group(1)
         nums = NUM_RE.findall(text)
         return nums[-1].replace(",", "") if nums else ""
+    if task == "math":
+        if (m := list(re.finditer(r"\\boxed\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}", text))):
+            return m[-1].group(1).strip()
+        if "####" in text:
+            return text.rsplit("####", 1)[-1].strip()
+        return text.strip().splitlines()[-1].strip() if text.strip() else ""
     if task == "choice":
         for pat in (r"(?:answer|答案)\s*(?:is|[:：])\s*\(?([A-J])\)?", r"\(([A-J])\)\s*$"):
             if (m := re.search(pat, text, re.IGNORECASE)):
@@ -38,11 +44,13 @@ def _extract_pred(text: str, task: str) -> str:
 def _is_correct(pred: str, gold: str, task: str) -> bool:
     if not pred:
         return False
-    if task == "gsm8k":
+    if task in ("gsm8k", "math"):
         try:
-            return abs(float(pred) - float(str(gold).replace(",", "").strip())) < 1e-4
+            return abs(float(pred.replace(",", "")) - float(str(gold).replace(",", "").strip())) < 1e-4
         except ValueError:
-            return False
+            if task == "gsm8k":
+                return False
+            return re.sub(r"\s+", "", pred) == re.sub(r"\s+", "", str(gold))
     return pred.strip().upper() == str(gold).strip().upper()
 
 
@@ -83,7 +91,7 @@ def _eval_one(idx: int, row: dict[str, Any], args: argparse.Namespace, endpoint:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Fixed-order OpenAI-compatible accuracy evaluator")
     ap.add_argument("--url", required=True); ap.add_argument("--model", required=True)
-    ap.add_argument("--dataset", required=True); ap.add_argument("--task", required=True, choices=["gsm8k", "choice", "exact"])
+    ap.add_argument("--dataset", required=True); ap.add_argument("--task", required=True, choices=["gsm8k", "math", "choice", "exact"])
     ap.add_argument("--concurrency", type=int, default=4); ap.add_argument("--max-tokens", type=int, default=512)
     ap.add_argument("--chat", action="store_true"); ap.add_argument("--disable-thinking", action="store_true")
     ap.add_argument("--template"); ap.add_argument("--stop", action="append")
@@ -91,7 +99,8 @@ def main() -> int:
     ap.add_argument("--timeout", type=float, default=180.0); ap.add_argument("--out")
     args = ap.parse_args()
 
-    rows = [json.loads(l) for l in Path(args.dataset).read_text("utf-8").splitlines() if l.strip()]
+    with Path(args.dataset).open("r", encoding="utf-8", newline="\n") as fh:
+        rows = [json.loads(l) for l in fh if l.strip()]
     cap = args.smoke or args.limit
     if cap:
         rows = rows[:cap]
