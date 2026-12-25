@@ -1,4 +1,4 @@
-# AGENTS.md — Project S4 主入口（优化 Agent）
+# AGENTS.md — slim-rsi 主入口（优化 Agent）
 
 > 仅第 1 章与标明底线的条目不可违背；其余具体工程做法均为**推荐默认**，按实际任务灵活调整。
 
