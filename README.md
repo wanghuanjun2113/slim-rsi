@@ -18,19 +18,7 @@
 
 ## 工作机制
 
-```text
-内循环（模型推理优化）
-  优化 Agent (AGENTS.md) ──▶ Profiling / 结构改造 / 快速自验 / 异步并行探索
-         │                                                      ▲
-         ▼ 合并正交有效改动，委派 L2/L3 正式验收                  │ result.json + report.md
-  测试子 Agent (verifier/AGENTS.md) ──▶ 独占整机 · 标准化评测 · 冻结口径 · 私有盲测
-
-外循环（Harness 自改进 RSI）
-  tasks/*/README.md（过程观测 + 原始轨迹指针）
-         │ 每 2~3 个任务，根目录新开干净会话触发 meta-review
-         ▼
-  .agents/skills/meta-review/SKILL.md ──▶ 回验上轮改动 → 查原始轨迹 → 四分流归因 → 减法演进 (meta: commit / git revert)
-```
+![slim-rsi Dual-Loop Architecture](docs/architecture.png)
 
 - **两层测试分工**：优化 Agent 自主做日常快速自验（可只读 `datasets/` 与 `verifier/scripts/`）；独立测试子 Agent 在 `verifier/` 目录执行 `L2`（短时全面）/ `L3`（长时全量）正式验收，统一通过 `verifier/scripts/run_eval.py` 输出标准化 `result.json` 与 `report.md`，首次 `L2` 自动冻结同任务口径 `eval_spec.json`，并独立执行私有盲测。
 - **两级知识记忆**：

@@ -1,0 +1,294 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 795" width="1300" height="795">
+  <defs>
+    <style>
+      .title { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 19px; font-weight: 700; fill: #141B29; }
+      .subtitle { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 11.5px; font-weight: 500; fill: #526075; }
+      .zone-title { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+      .zone-sub { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 11px; font-weight: 500; }
+      .card-title { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 12.2px; font-weight: 700; fill: #1A2332; }
+      .body { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 10.8px; fill: #334155; }
+      .body-bold { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 10.8px; font-weight: 700; fill: #1E293B; }
+      .mono { font-family: "SF Mono", "Menlo", "Consolas", monospace; font-size: 10.2px; font-weight: 600; }
+      .arrow-lbl { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 10.2px; font-weight: 600; }
+      .caption { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 11.5px; fill: #475569; }
+      .caption-bold { font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif; font-size: 11.5px; font-weight: 700; fill: #1E293B; }
+    </style>
+
+    <!-- Subtle paper drop shadow -->
+    <filter id="card-shadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+
+    <!-- Arrowhead markers -->
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#3262A8"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#C24141"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#B57B14"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1E7F61"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Clean white academic paper background -->
+  <rect x="0" y="0" width="1300" height="795" fill="#FFFFFF"/>
+
+  <!-- ================= HEADER ================= -->
+  <text x="650" y="28" text-anchor="middle" class="title">slim-rsi: Dual-Loop Recursive Self-Improvement Architecture</text>
+  <text x="650" y="45" text-anchor="middle" class="subtitle">内循环（模型推理优化 × 独立盲测验收）· 双级记忆与零侵入观测 · 外循环（基于原始轨迹的 Harness 减法演进）</text>
+
+  <!-- ================= TOP RETURN RAIL (OUTER LOOP FEEDBACK) ================= -->
+  <path d="M 1226 686 L 1266 686 L 1266 66 L 366 66 L 366 84"
+        fill="none" stroke="#1E7F61" stroke-width="1.8" stroke-dasharray="6,3.5" marker-end="url(#arr-teal)"/>
+  <path d="M 1003 66 L 1003 84"
+        fill="none" stroke="#1E7F61" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-teal)"/>
+  <!-- Label pill on top return rail (generous width) -->
+  <rect x="444" y="55" width="484" height="21" rx="10.5" fill="#E8F6F1" stroke="#1E7F61" stroke-width="1"/>
+  <text x="686" y="69" text-anchor="middle" class="arrow-lbl" fill="#14634A">外循环演进回流：精炼 AGENTS.md / 更新评测脚本（meta: commit · 无效则 git revert）</text>
+
+  <!-- ================= BAND 1: INNER LOOP ================= -->
+
+  <!-- LEFT ZONE: OPTIMIZER AGENT (x = 24 .. 708, width = 684) -->
+  <rect x="24" y="88" width="684" height="366" rx="10" fill="#F4F8FD" stroke="#3262A8" stroke-width="1.6"/>
+  <!-- Header Pill -->
+  <rect x="24" y="88" width="312" height="28" rx="8" fill="#3262A8"/>
+  <rect x="24" y="106" width="312" height="10" fill="#3262A8"/>
+  <text x="38" y="107" class="zone-title">内循环 · 优化 Agent（Optimizer）</text>
+  <text x="694" y="107" text-anchor="end" class="zone-sub" fill="#3262A8">入口：<tspan class="mono" fill="#1D437A">AGENTS.md</tspan>（根目录主会话 · 异步并行探索）</text>
+
+  <!-- Step 1 Card (x = 40 .. 234, w = 194) -->
+  <rect x="40" y="132" width="194" height="108" rx="7" fill="#FFFFFF" stroke="#8FB0DE" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <rect x="40" y="132" width="194" height="24" rx="7" fill="#E6F0FC"/>
+  <rect x="40" y="148" width="194" height="8" fill="#E6F0FC"/>
+  <text x="50" y="149" class="card-title" fill="#1D437A">① 强基线 &amp; 瓶颈归因</text>
+  <text x="50" y="174" class="body">• 原版调优经正式验收建强基线</text>
+  <text x="50" y="193" class="body">• Profiling 拆清真实暴露耗时</text>
+  <text x="58" y="210" class="body" fill="#64748B">计算 / 访存 / 通信 / Host</text>
+  <text x="50" y="229" class="body">• 估算收益上限，淘汰低上限方向</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="234" y1="186" x2="256" y2="186" stroke="#3262A8" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+
+  <!-- Step 2 Card (x = 260 .. 466, w = 206) -->
+  <rect x="260" y="132" width="206" height="108" rx="7" fill="#FFFFFF" stroke="#8FB0DE" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <rect x="260" y="132" width="206" height="24" rx="7" fill="#E6F0FC"/>
+  <rect x="260" y="148" width="206" height="8" fill="#E6F0FC"/>
+  <text x="270" y="149" class="card-title" fill="#1D437A">② 第一性原理 &amp; 树式探索</text>
+  <text x="270" y="174" class="body">• 先高层结构改造，后微小调参</text>
+  <text x="270" y="193" class="body">• 无收益干净回退 · 正交改动组合</text>
+  <text x="270" y="211" class="body">• 停滞即回溯，必要时屏蔽旧补丁</text>
+  <text x="270" y="229" class="body">• 瓶颈期引入异构多模型只读讨论</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="466" y1="186" x2="488" y2="186" stroke="#3262A8" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+
+  <!-- Step 3 Card (x = 492 .. 692, w = 200) -->
+  <rect x="492" y="132" width="200" height="108" rx="7" fill="#FFFFFF" stroke="#8FB0DE" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <rect x="492" y="132" width="200" height="24" rx="7" fill="#E6F0FC"/>
+  <rect x="492" y="148" width="200" height="8" fill="#E6F0FC"/>
+  <text x="502" y="149" class="card-title" fill="#1D437A">③ 日常快速自验</text>
+  <text x="502" y="174" class="body">• 轻量自验自主决定（单测/微基准）</text>
+  <text x="502" y="193" class="body">• 只读使用 <tspan class="mono" fill="#1D437A">datasets/</tspan> 与脚本</text>
+  <text x="502" y="211" class="body">• 探索期可标 <tspan class="body-bold" fill="#B45309">[暂带精度债]</tspan> 探上限</text>
+  <text x="502" y="229" class="body">• 派正式验收前须彻底释放占卡</text>
+
+  <!-- Fast feedback loop 3 -> 2 -->
+  <path d="M 548 240 L 548 260 L 363 260 L 363 245" fill="none" stroke="#3262A8" stroke-width="1.4" stroke-dasharray="4,2.5" marker-end="url(#arr-blue)"/>
+  <rect x="394" y="251" width="122" height="17" rx="8" fill="#F4F8FD"/>
+  <text x="455" y="263" text-anchor="middle" class="arrow-lbl" fill="#3262A8">高频快迭代 · 异步并行</text>
+
+  <!-- Arrow 3 -> 4 (Batch Merge) -->
+  <path d="M 612 240 L 612 284" fill="none" stroke="#3262A8" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+  <text x="620" y="268" class="arrow-lbl" fill="#3262A8">合并正交改动</text>
+
+  <!-- Bottom Left Card inside Optimizer: Shared Read-Only Assets (x = 40 .. 336, w = 296) -->
+  <rect x="40" y="288" width="296" height="148" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <rect x="40" y="288" width="296" height="24" rx="7" fill="#EEF2F7"/>
+  <rect x="40" y="304" width="296" height="8" fill="#EEF2F7"/>
+  <text x="50" y="305" class="card-title" fill="#334155">只读共享环境与数据资产</text>
+  <text x="50" y="330" class="body">• <tspan class="mono" fill="#1E293B">hosts.toml</tspan>：远端 NPU 节点、NUMA 与镜像</text>
+  <text x="50" y="350" class="body">• <tspan class="mono" fill="#1E293B">datasets/</tspan>：公开标准题库只读共享</text>
+  <text x="60" y="368" class="body" fill="#64748B">gsm8k · mmlu_pro · math500 · gpqa · humaneval</text>
+  <text x="50" y="390" class="body">• 补丁收口于 <tspan class="mono" fill="#1E293B">candidates/NN_&lt;name&gt;/</tspan></text>
+  <text x="60" y="408" class="body" fill="#64748B">changes.patch / code/ / overlay/（提交后冻结）</text>
+  <text x="50" y="427" class="body-bold" fill="#B91C1C">✕ 严禁改题库脚本 · 严禁特判题目 · 严禁自报成绩</text>
+
+  <!-- Bottom Right Card inside Optimizer: Batch Package & Decision (x = 356 .. 692, w = 336) -->
+  <rect x="356" y="288" width="336" height="148" rx="7" fill="#FFFFFF" stroke="#8FB0DE" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <rect x="356" y="288" width="336" height="24" rx="7" fill="#E6F0FC"/>
+  <rect x="356" y="304" width="336" height="8" fill="#E6F0FC"/>
+  <text x="366" y="305" class="card-title" fill="#1D437A">④ 合并打包委派 &amp; 终审决策</text>
+  <text x="366" y="331" class="body">• 多个有效小优化合并打包，按需委派 <tspan class="body-bold">L2 / L3</tspan></text>
+  <text x="366" y="350" class="body">• 仅传待测目录、原始约束与改动风险面（<tspan class="body-bold">只增不减</tspan>）</text>
+  <text x="366" y="370" class="body">• 验收占卡期间不干等，继续推进下一正交分支</text>
+  <line x1="366" y1="382" x2="682" y2="382" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="366" y="401" class="body-bold" fill="#1D437A">终审红线：交付前必须清零全部精度债</text>
+  <text x="366" y="420" class="body">• 以测试子 Agent 客观判定为准；组合回退即消融定位</text>
+
+  <!-- ================= RIGHT ZONE: VERIFIER SUB-AGENT (x = 780 .. 1226, width = 446) ================= -->
+  <rect x="780" y="88" width="446" height="366" rx="10" fill="#FFF7F7" stroke="#C24141" stroke-width="1.6" stroke-dasharray="7,3"/>
+  <!-- Header Pill -->
+  <rect x="780" y="88" width="286" height="28" rx="8" fill="#C24141"/>
+  <rect x="780" y="106" width="286" height="10" fill="#C24141"/>
+  <text x="794" y="107" class="zone-title">独立裁判 · 测试子 Agent（Verifier）</text>
+  <text x="1212" y="107" text-anchor="end" class="zone-sub" fill="#991B1B"><tspan class="mono" fill="#991B1B">verifier/AGENTS.md</tspan></text>
+  <text x="796" y="131" class="zone-sub" fill="#7F1D1D">不区分基线或候选 · 忽略上层规则 · 独占整机 · 临时容器隔离 · 结束无痕释放</text>
+
+  <!-- Verifier Module 1: run_eval.py (x = 796 .. 1210, w = 414) -->
+  <rect x="796" y="142" width="414" height="96" rx="7" fill="#FFFFFF" stroke="#E5A3A3" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <rect x="796" y="142" width="414" height="24" rx="7" fill="#FEECEC"/>
+  <rect x="796" y="158" width="414" height="8" fill="#FEECEC"/>
+  <text x="806" y="159" class="card-title" fill="#991B1B">标准化执行入口（<tspan class="mono" fill="#991B1B">verifier/scripts/run_eval.py</tspan>）</text>
+  <text x="806" y="184" class="body-bold">L2 短时全面：</text>
+  <text x="880" y="184" class="body">性能底线 (8K+1K, 32K+1K) + 精度底线 (gsm8k, mmlu_pro)</text>
+  <text x="880" y="202" class="body">+ 自选扩展集 + 私有/泛化盲测</text>
+  <text x="806" y="222" class="body-bold">L3 长时全量：</text>
+  <text x="880" y="222" class="body">长稳压测（尾延迟漂移、KV 容量/泄漏、抢占）+ 全量精度</text>
+
+  <!-- Verifier Module 2: Split Frozen Spec & Private Blind Set -->
+  <rect x="796" y="250" width="201" height="82" rx="7" fill="#FFFFFF" stroke="#E5A3A3" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <text x="806" y="270" class="card-title" fill="#991B1B">同任务冻结口径</text>
+  <text x="806" y="289" class="body">• 首次 L2 冻结公开方案至</text>
+  <text x="815" y="305" class="mono" fill="#7F1D1D">eval_spec.json</text>
+  <text x="806" y="322" class="body">• 后续复用确保同协议可比</text>
+
+  <rect x="1009" y="250" width="201" height="82" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" filter="url(#card-shadow)"/>
+  <!-- Crisp flat vector padlock icon -->
+  <g transform="translate(1019, 258)">
+    <path d="M 3 6 V 4.2 A 3 3 0 0 1 9 4.2 V 6" fill="none" stroke="#B91C1C" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="1.5" y="6" width="9" height="6.8" rx="1.4" fill="#B91C1C"/>
+    <circle cx="6" cy="9.4" r="1.1" fill="#FEF2F2"/>
+  </g>
+  <text x="1035" y="270" class="card-title" fill="#991B1B">私有盲测库（严格保密）</text>
+  <text x="1019" y="289" class="body">• <tspan class="mono" fill="#991B1B">verifier/datasets/</tspan></text>
+  <text x="1019" y="306" class="body">• 独立抽选边界/泛化样本</text>
+  <text x="1019" y="322" class="body-bold" fill="#991B1B">• 绝不入 spec、绝不泄露原文</text>
+
+  <!-- Verifier Module 3: Statistical Judge -->
+  <rect x="796" y="344" width="414" height="92" rx="7" fill="#FFFFFF" stroke="#E5A3A3" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <rect x="796" y="344" width="414" height="24" rx="7" fill="#FEECEC"/>
+  <rect x="796" y="360" width="414" height="8" fill="#FEECEC"/>
+  <text x="806" y="361" class="card-title" fill="#991B1B">客观统计判定与标准交付（<tspan class="mono" fill="#991B1B">judge_eval.py</tspan>）</text>
+  <text x="806" y="386" class="body">• 同协议校验 · 最差场景比 · A/A 自然波动带 · 同题配对 McNemar 检验</text>
+  <text x="806" y="405" class="body">• 落入波动带<tspan class="body-bold" fill="#991B1B">严禁抽卡重跑</tspan>（至多复核 1 次，仍未决即不放行）</text>
+  <text x="806" y="424" class="body">• 交付固定格式 <tspan class="mono" fill="#7F1D1D">result.json</tspan> + <tspan class="mono" fill="#7F1D1D">report.md</tspan> + <tspan class="mono" fill="#7F1D1D">raw/</tspan> 与卡释放确认</text>
+
+  <!-- ================= VERTICAL FIREWALL & CROSSING ARROWS (ON TOP Z-ORDER!) ================= -->
+  <line x1="744" y1="88" x2="744" y2="454" stroke="#C24141" stroke-width="2" stroke-dasharray="6,4"/>
+  <rect x="728" y="138" width="32" height="122" rx="6" fill="#FEE2E2" stroke="#C24141" stroke-width="1.2"/>
+  <text x="744" y="160" text-anchor="middle" class="arrow-lbl" fill="#991B1B">盲</text>
+  <text x="744" y="176" text-anchor="middle" class="arrow-lbl" fill="#991B1B">测</text>
+  <text x="744" y="192" text-anchor="middle" class="arrow-lbl" fill="#991B1B">隔</text>
+  <text x="744" y="208" text-anchor="middle" class="arrow-lbl" fill="#991B1B">离</text>
+  <text x="744" y="224" text-anchor="middle" class="arrow-lbl" fill="#991B1B">防</text>
+  <text x="744" y="240" text-anchor="middle" class="arrow-lbl" fill="#991B1B">火</text>
+  <text x="744" y="253" text-anchor="middle" class="arrow-lbl" fill="#991B1B">墙</text>
+
+  <!-- Crossing Arrow 1: Delegate L2/L3 (Left -> Right) -->
+  <line x1="696" y1="334" x2="792" y2="334" stroke="#3262A8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="708" y="308" width="72" height="20" rx="4" fill="#FFFFFF" stroke="#8FB0DE" stroke-width="1"/>
+  <text x="744" y="322" text-anchor="middle" class="arrow-lbl" fill="#1D437A">委派 L2/L3</text>
+
+  <!-- Crossing Arrow 2: Objective Evidence Return (Right -> Left) -->
+  <line x1="794" y1="398" x2="698" y2="398" stroke="#C24141" stroke-width="2" marker-end="url(#arr-red)"/>
+  <rect x="706" y="406" width="76" height="20" rx="4" fill="#FFFFFF" stroke="#E5A3A3" stroke-width="1"/>
+  <text x="744" y="420" text-anchor="middle" class="arrow-lbl" fill="#991B1B">客观证据回流</text>
+
+  <!-- ================= BAND 1 <-> BAND 2 CONNECTORS ================= -->
+  <!-- Optimizer <-> Tier 1 Memory -->
+  <line x1="196" y1="458" x2="196" y2="484" stroke="#B57B14" stroke-width="1.6" marker-start="url(#arr-amber)" marker-end="url(#arr-amber)"/>
+  <text x="206" y="476" class="arrow-lbl" fill="#925E0A">先验参考 / 冲突即删改</text>
+
+  <!-- Optimizer -> Tier 2 Archive -->
+  <line x1="648" y1="454" x2="648" y2="484" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+  <text x="656" y="476" class="arrow-lbl" fill="#475569">沉淀优化记录与过程观测</text>
+
+  <!-- Verifier -> Tier 2 Archive -->
+  <line x1="1003" y1="454" x2="1003" y2="484" stroke="#C24141" stroke-width="1.6" marker-end="url(#arr-red)"/>
+  <text x="1012" y="476" class="arrow-lbl" fill="#991B1B">落盘 eval_spec / 验收证据</text>
+
+  <!-- ================= BAND 2: TWO-TIER MEMORY & OBSERVATION ================= -->
+  <!-- Tier 1 Memory -->
+  <rect x="24" y="488" width="560" height="94" rx="9" fill="#FFFBF0" stroke="#C58B1E" stroke-width="1.5"/>
+  <rect x="24" y="488" width="248" height="24" rx="7" fill="#C58B1E"/>
+  <rect x="24" y="504" width="248" height="8" fill="#C58B1E"/>
+  <text x="36" y="505" class="zone-title">一级精简记忆 · memory/MEMORY.md</text>
+  <text x="282" y="505" class="zone-sub" fill="#925E0A">高意外 × 高影响 · 宁缺毋滥 · 持续控量</text>
+  <text x="38" y="534" class="body">• 只记实测中<tspan class="body-bold">出乎意料、且造成重大收益或重大失误</tspan>的抽象洞察（常识与细节不记）</text>
+  <text x="38" y="553" class="body">• 一句话一条、带硬件/版本前提；未通过正式验收（含带精度债）的收益禁入</text>
+  <text x="38" y="572" class="body">• 仅作待验先验假设——与当下实测冲突一律以实测为准，并顺手删改过时条目</text>
+
+  <!-- Tier 2 Archive & Raw Traces -->
+  <rect x="610" y="488" width="616" height="94" rx="9" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+  <rect x="610" y="488" width="286" height="24" rx="7" fill="#475569"/>
+  <rect x="610" y="504" width="286" height="8" fill="#475569"/>
+  <text x="622" y="505" class="zone-title">二级任务档案 &amp; 原始现场 · tasks/</text>
+  <text x="906" y="505" class="zone-sub" fill="#475569">平时不加载 · 按需 grep 检索 · 零侵入观测</text>
+  <text x="624" y="534" class="body">• <tspan class="mono" fill="#1E293B">tasks/YYYYMMDD_NN/README.md</tspan>：原始需求、基线、逐轮优化记录与 Profiling 核心摘要</text>
+  <text x="624" y="553" class="body">• <tspan class="body-bold">过程观测锚点</tspan>：耗时粗拆（探索 vs 验收/排障）、最大摩擦点、主/测会话轨迹指针</text>
+  <text x="624" y="572" class="body">• <tspan class="body-bold">原始会话日志（.jsonl）</tspan>：Agent 工具原生落盘，保留完整工具调用现场，大文件留远端同路径</text>
+
+  <!-- ================= BAND 2 <-> BAND 3 CONNECTORS ================= -->
+  <!-- Tasks/Traces -> Outer Loop Stage 2 -->
+  <path d="M 918 582 L 918 598 L 478 598 L 478 614" fill="none" stroke="#1E7F61" stroke-width="1.7" marker-end="url(#arr-teal)"/>
+  <rect x="572" y="589" width="256" height="17" rx="8" fill="#FFFFFF"/>
+  <text x="700" y="601" text-anchor="middle" class="arrow-lbl" fill="#14634A">每 2~3 任务离线触发（只读现场 + 原始轨迹）</text>
+
+  <!-- Outer Loop -> Tier 1 Memory -->
+  <path d="M 248 618 L 248 586" fill="none" stroke="#1E7F61" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#arr-teal)"/>
+  <text x="257" y="605" class="arrow-lbl" fill="#14634A">提炼高意外洞察</text>
+
+  <!-- ================= BAND 3: OUTER LOOP (META-REVIEW RSI) ================= -->
+  <rect x="24" y="618" width="1202" height="134" rx="10" fill="#F1FAF6" stroke="#1E7F61" stroke-width="1.6"/>
+  <!-- Header Pill -->
+  <rect x="24" y="618" width="320" height="26" rx="8" fill="#1E7F61"/>
+  <rect x="24" y="636" width="320" height="8" fill="#1E7F61"/>
+  <text x="38" y="636" class="zone-title">外循环 · Harness 自改进（Meta-Review RSI）</text>
+  <text x="356" y="636" class="zone-sub" fill="#14634A">项目级 Skill：<tspan class="mono" fill="#14634A">.agents/skills/meta-review/SKILL.md</tspan>（根目录新开干净会话 · Wake-Sleep 分离）</text>
+
+  <!-- Stage 1 -->
+  <rect x="42" y="656" width="262" height="82" rx="7" fill="#FFFFFF" stroke="#7AC4AC" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <text x="52" y="676" class="card-title" fill="#14634A">① 回验上轮元改动</text>
+  <text x="52" y="696" class="body">• 核查 <tspan class="mono" fill="#14634A">git log --grep='^meta:'</tspan></text>
+  <text x="52" y="713" class="body">• 验证上轮改动是否真消除痛点</text>
+  <text x="52" y="730" class="body">• 无效或增加负担优先 <tspan class="mono" fill="#991B1B">git revert</tspan></text>
+
+  <line x1="304" y1="697" x2="332" y2="697" stroke="#1E7F61" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+  <!-- Stage 2 -->
+  <rect x="336" y="656" width="282" height="82" rx="7" fill="#FFFFFF" stroke="#7AC4AC" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <text x="346" y="676" class="card-title" fill="#14634A">② 深挖原始现场（Meta-Harness）</text>
+  <text x="346" y="696" class="body">• 读近 2~3 任务耗时拆解与最大摩擦</text>
+  <text x="346" y="713" class="body">• <tspan class="mono" fill="#14634A">grep</tspan> 原始 <tspan class="mono" fill="#14634A">.jsonl</tspan> 定位死循环/空等/返工</text>
+  <text x="346" y="730" class="body-bold" fill="#991B1B">• 全程严禁读取私有盲测样本原文</text>
+
+  <line x1="618" y1="697" x2="646" y2="697" stroke="#1E7F61" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+  <!-- Stage 3 -->
+  <rect x="650" y="656" width="268" height="82" rx="7" fill="#FFFFFF" stroke="#7AC4AC" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <text x="660" y="676" class="card-title" fill="#14634A">③ 四分流归因（只改对的地方）</text>
+  <text x="660" y="695" class="body">• 重复工具/环境摩擦 → 优先改脚本</text>
+  <text x="660" y="712" class="body">• 共性缺陷 (≥2 任务) → 精炼策略文档</text>
+  <text x="660" y="729" class="body">• 高意外认知 → 记一级记忆；偶发 → 忽略</text>
+
+  <line x1="918" y1="697" x2="946" y2="697" stroke="#1E7F61" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+  <!-- Stage 4 -->
+  <rect x="950" y="656" width="258" height="82" rx="7" fill="#FFFFFF" stroke="#7AC4AC" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <text x="960" y="676" class="card-title" fill="#14634A">④ 减法演进 &amp; 人工审批</text>
+  <text x="960" y="695" class="body">• 每次仅提 <tspan class="body-bold">1~3 项</tspan>最高杠杆改动</text>
+  <text x="960" y="712" class="body">• 减法审查（防膨胀）· 锁死核心红线</text>
+  <text x="960" y="729" class="body">• 人工确认后以 <tspan class="mono" fill="#14634A">meta:</tspan> 单独提交</text>
+
+  <!-- ================= FIGURE CAPTION ================= -->
+  <text x="650" y="778" text-anchor="middle" class="caption">
+    <tspan class="caption-bold">Figure 1:</tspan> slim-rsi 双循环自改进架构。内循环通过盲测防火墙隔离探索与正式验收；中间层以双级记忆沉淀高意外洞察与原始轨迹；外循环通过离线元复盘实现抗膨胀的 Harness 自演进。
+  </text>
+</svg>
