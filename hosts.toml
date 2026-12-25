@@ -2,22 +2,37 @@
 
 [hosts.41_20003]
 ssh = "41_20003"
-hardware = "8x Ascend 310P3 (4 dual-chip boards: NPU1/2=0-3, NPU4/5=4-7)"
+hardware = "8x Ascend 310P3 (43GB/dev, 4 dual-chip boards: NPU1/2=0-3, NPU4/5=4-7)"
 numa_map = "0-3:NUMA0/CPU0-23; 4-7:NUMA2/CPU48-71"
 driver = "driver 26.1.1"
 shared = true
-remote_tasks_root = "/home/s4_tasks"
+remote_tasks_root = "~/tasks"
 models_root = "/home/models"
 default_image = "quay.io/ascend/vllm-ascend:nightly-releases-v0.34.0-310p@sha256:9d47a3bb2b6a9b53e2317de41c57c7c6da3c4e2883f92abd16e11815f5c63cca"
-notes = "Shared host; isolated docker runtime; verify neighbor load & container cleanup on release."
+notes = "共享主机；选卡核对 HBM/进程/容器归属；邻卡活跃时仅作探索参考。"
 
 [hosts.41_20002]
 ssh = "41_20002"
 hardware = "8x Ascend 910B4 (32GB HBM, aarch64, 256 CPU, 1TB RAM)"
-numa_map = "aarch64 256 CPU; verify topology per slot"
+numa_map = "0-3:CPU128-255; 4-7:CPU0-127"
 driver = "driver 26.1.1"
 shared = true
-remote_tasks_root = "/home/s4_tasks"
+remote_tasks_root = "~/tasks"
 models_root = "/home/models"
 default_image = "quay.io/ascend/vllm-ascend:v0.30.0@sha256:28351d337b7f9367073344240fa4e28d99794d549d577eaf317689950064150a"
-notes = "Multi-user shared host (shared system docker); never touch other users' containers."
+notes = "多用户共享主机（共享 system docker）；勿触碰他人容器；注意卡 0-3 绑 CPU 128-255。"
+
+[hosts.41_7]
+ssh = "41_7"
+hardware = "8x Ascend 910B3"
+shared = true
+remote_tasks_root = "~/tasks"
+models_root = "/workspace/models"
+notes = "含 DeepSeek-V4-Flash 等权重；共享机选卡先核 HBM 与进程归属。"
+
+[hosts.182]
+ssh = "182"
+hardware = "待核验 (root@192.168.13.182:22)"
+shared = true
+remote_tasks_root = "~/tasks"
+notes = "使用前先核验硬件与空闲状态。"
