@@ -8,11 +8,11 @@
 5. **反馈轻快，验证服务于迭代**：验证成本必须与改动风险匹配——用最低成本的快速验证拦截绝大多数错误，把昂贵的全面验收留给高价值里程碑，并让探索与验证并行，绝不让验证反噬优化时间。
 
 ## 2. 配置信息
-- **仓库边界与防膨胀**：全仓采用「声明式事实 + 极薄不可变内核 + 本文件」三层设计，全仓 ≤1000 行、内核 ≤650 行由 `guard-check` 强校验；严禁修改 `harness/kernel/`、`bin/`、`tests/`、`harness/state/`，严禁运行 `kernel-seal`（仅人工维护者可用）。
-- **固定机器清单**：可用远程机登记于本机 `harness/hosts.toml`（模板见 `harness/hosts.example.toml`，含 SSH、卡型/数量、NUMA 映射、共享属性、远端根目录与权重/镜像路径）；`task.toml` 写 `host = "<name>"` 引用，绝不把单机特殊逻辑塞进内核。
-- **本地↔远端目录镜像**：用 `./bin/harness-ctl init-task <model>_<host>_<goal> --host <name>` 创建，统一命名 `YYYYMMDD_<slug>`，两边同 ID 镜像：
-  - **本地 `tasks/<id>/`（<10 MB）**：`task.toml`｜`LESSONS.md`（顶行索引 + 经验 + 热点表）｜`candidates/<c>/`（冻结 diff/配置/note，禁写成绩）｜`verifier/`（测评独占方案与本机适配器）
-  - **远端 `<remote_tasks_root>/<id>/`（大数据留远端）**：`runtime/`（隔离容器与按代码摘要隔离的编译缓存）｜`runs/<run_id>/`（全量日志与逐题明细）｜`profiles/`（原始大文件，关任务前抽 `<20 KB` 摘要回本地）
+- **远程机器清单**：可用服务器统一登记于本机 `harness/hosts.toml`（模板见 `harness/hosts.example.toml`），记录 SSH 别名、硬件与 NUMA 拓扑、是否共享机、远端根目录及模型/镜像路径。任务在 `task.toml` 中通过 `host = "<name>"` 引用，单机特有适配脚本只放在该任务的 `verifier/`，不写入通用内核。
+- **任务与目录镜像**：执行 `./bin/harness-ctl init-task <model>_<host>_<goal> --host <name>` 创建任务，统一命名 `YYYYMMDD_<slug>`，本地与远端同 ID 镜像、轻重分离：
+  - **本地 `tasks/<id>/`（仅留轻文本与补丁，<10 MB）**：`task.toml`（任务绑定与预算）｜`LESSONS.md`（首行索引 + 经验 + 热点摘要）｜`candidates/<c>/`（冻结 diff、配置与说明，禁写成绩）｜`verifier/`（测评独占方案与适配器）
+  - **远端 `<remote_tasks_root>/<id>/`（大文件留远端）**：`runtime/`（隔离容器与按代码摘要隔离的编译缓存）｜`runs/<run_id>/`（全量日志与逐题明细）｜`profiles/`（Profiling 原始数据，关任务前抽 `<20 KB` 摘要回本地）
+- **仓库只读边界**：`harness/kernel/`、`bin/`、`tests/`、`harness/state/` 对优化 Agent 只读禁改；`kernel-seal` 仅人工维护者可用。`guard-check` 负责校验封印与禁改路径，并附带输出代码规模统计供人工审视。
 
 ## 3. 搜索策略
 - **第一性原理剖析**：不从“业界/现有框架怎么改”出发，先基于 Profiling 拆清端到端真实瓶颈（Compute / Memory-BW / Comm / Host 开销，严格区分**暴露耗时**与**被重叠掩盖耗时**），回归数学与硬件物理极限追问：**产出等价结果最少需多少计算/访存/通信？若从零重写该如何消除瓶颈？**

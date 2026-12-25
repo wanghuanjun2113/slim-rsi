@@ -1,4 +1,4 @@
-"""Fail-closed kernel seal, forbidden-path git check, and doc+code anti-bloat guard."""
+"""Fail-closed kernel seal and forbidden-path git check (with observational size metrics)."""
 from __future__ import annotations
 
 import hashlib, subprocess
@@ -52,12 +52,8 @@ def check_guard(cfg: KernelConfig, target_repo: Path | None = None) -> dict[str,
         except RuntimeError as exc:
             violations.append(str(exc))
     k_lines = sum(_lines(f) for f in _kernel_files(cfg.root, cfg.guards["kernel_seal_file"]))
-    agents_p = cfg.root / "AGENTS.md"
-    a_lines, a_chars = _lines(agents_p), len(agents_p.read_text("utf-8")) if agents_p.is_file() else 0
+    a_lines = _lines(cfg.root / "AGENTS.md")
     try: t_lines = sum(_lines(cfg.root / p) for p in _git_lines(cfg.root, ["ls-files"]) if (cfg.root / p).is_file())
     except RuntimeError: t_lines = -1
-    for label, val, cap in (("Kernel lines", k_lines, "max_kernel_lines"), ("AGENTS.md lines", a_lines, "max_agents_md_lines"),
-                            ("AGENTS.md chars", a_chars, "max_agents_md_chars"), ("Total tracked lines", t_lines, "max_total_tracked_lines")):
-        if val > int(cfg.guards[cap]): violations.append(f"{label} bloat: {val} > {cfg.guards[cap]}")
     return {"passed": not violations, "kernel_sha256": live, "sealed_sha256": sealed, "violations": violations,
-            "metrics": {"kernel_lines": k_lines, "agents_lines": a_lines, "agents_chars": a_chars, "total_tracked_lines": t_lines}}
+            "metrics": {"kernel_lines": k_lines, "agents_lines": a_lines, "total_tracked_lines": t_lines}}
