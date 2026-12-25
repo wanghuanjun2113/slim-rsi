@@ -8,7 +8,7 @@
 5. **反馈轻快，验证服务于迭代**：验证成本必须与改动风险匹配——用最低成本的快速验证拦截绝大多数错误，把昂贵的全面验收留给高价值里程碑，并让探索与验证并行，绝不让验证反噬优化时间。
 
 ## 2. 配置信息
-- **远程机器清单**：可用服务器统一登记于本机 `harness/hosts.toml`（模板见 `harness/hosts.example.toml`），记录 SSH 别名、硬件与 NUMA 拓扑、是否共享机、远端根目录及模型/镜像路径。任务在 `task.toml` 中通过 `host = "<name>"` 引用，单机特有适配脚本只放在该任务的 `verifier/`，不写入通用内核。
+- **服务器资源清单**：[harness/hosts.toml](harness/hosts.toml)。任何空闲的 NPU 卡都可以直接使用，没有空闲资源时，请等待资源空闲后开始。
 - **任务与目录镜像**：执行 `./bin/harness-ctl init-task <model>_<host>_<goal> --host <name>` 创建任务，统一命名 `YYYYMMDD_<slug>`，本地与远端同 ID 镜像、轻重分离：
   - **本地 `tasks/<id>/`（仅留轻文本与补丁，<10 MB）**：`task.toml`（任务绑定与预算）｜`LESSONS.md`（首行索引 + 经验 + 热点摘要）｜`candidates/<c>/`（冻结 diff、配置与说明，禁写成绩）｜`verifier/`（测评独占方案与适配器）
   - **远端 `<remote_tasks_root>/<id>/`（大文件留远端）**：`runtime/`（隔离容器与按代码摘要隔离的编译缓存）｜`runs/<run_id>/`（全量日志与逐题明细）｜`profiles/`（Profiling 原始数据，关任务前抽 `<20 KB` 摘要回本地）

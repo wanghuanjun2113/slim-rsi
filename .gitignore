@@ -3,7 +3,6 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 harness/state/
-harness/hosts.toml
 tasks/*
 !tasks/_template/
 tasks/_template/**
