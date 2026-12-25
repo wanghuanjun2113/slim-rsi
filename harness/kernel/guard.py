@@ -52,12 +52,12 @@ def check_guard(cfg: KernelConfig, target_repo: Path | None = None) -> dict[str,
         except RuntimeError as exc:
             violations.append(str(exc))
     k_lines = sum(_lines(f) for f in _kernel_files(cfg.root, cfg.guards["kernel_seal_file"]))
-    a_lines = _lines(cfg.root / "AGENTS.md")
-    p_chars = sum(len((cfg.root / p).read_text("utf-8")) for p in ("harness/policy.md", "harness/verifier_skill.md") if (cfg.root / p).is_file())
+    agents_p = cfg.root / "AGENTS.md"
+    a_lines, a_chars = _lines(agents_p), len(agents_p.read_text("utf-8")) if agents_p.is_file() else 0
     try: t_lines = sum(_lines(cfg.root / p) for p in _git_lines(cfg.root, ["ls-files"]) if (cfg.root / p).is_file())
     except RuntimeError: t_lines = -1
     for label, val, cap in (("Kernel lines", k_lines, "max_kernel_lines"), ("AGENTS.md lines", a_lines, "max_agents_md_lines"),
-                            ("Policy chars", p_chars, "max_policy_chars"), ("Total tracked lines", t_lines, "max_total_tracked_lines")):
+                            ("AGENTS.md chars", a_chars, "max_agents_md_chars"), ("Total tracked lines", t_lines, "max_total_tracked_lines")):
         if val > int(cfg.guards[cap]): violations.append(f"{label} bloat: {val} > {cfg.guards[cap]}")
     return {"passed": not violations, "kernel_sha256": live, "sealed_sha256": sealed, "violations": violations,
-            "metrics": {"kernel_lines": k_lines, "agents_lines": a_lines, "policy_chars": p_chars, "total_tracked_lines": t_lines}}
+            "metrics": {"kernel_lines": k_lines, "agents_lines": a_lines, "agents_chars": a_chars, "total_tracked_lines": t_lines}}

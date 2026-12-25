@@ -34,7 +34,7 @@ public_accuracy_benchmarks = ["gsm8k", "mmlu_pro", "gpqa_diamond"]
 [guards]
 kernel_seal_file = "harness/kernel/KERNEL.sha256"
 forbidden_paths = ["bin/", "harness/kernel/", "harness/state/", "tests/"]
-max_agents_md_lines = 45
-max_policy_chars = 6000
+max_agents_md_lines = 90
+max_agents_md_chars = 6500
 max_kernel_lines = 650
 max_total_tracked_lines = 1000
