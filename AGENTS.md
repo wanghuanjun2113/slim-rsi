@@ -9,13 +9,14 @@
 
 ## 2. 配置信息
 - **服务器资源**：见 [harness/hosts.toml](harness/hosts.toml)。空闲 NPU 卡均可直接使用；无空闲资源时，等待释放后再开始。
-- **任务目录**：执行 `./bin/harness-ctl init-task [简名] --host <name>` 创建，任务 ID 采用 `YYYYMMDD_NN[_<简名>]`（日期 + 当日递增序号），本地与远端保持相同结构，大文件留远端：
+- **任务目录**：执行 `./bin/harness-ctl init-task [简名] --host <name>` 创建（ID 格式 `YYYYMMDD_NN[_<简名>]`，按日期+当日序号区分先后）。本地与远端保持相同结构，大文件统一放远端：
 
-| 路径 | 本地 `tasks/<task_id>/` | 远端 `<remote_tasks_root>/<task_id>/` |
-| :--- | :--- | :--- |
-| `README.md` | 人机可读总览：做了什么、优化方案、效果、耗时与经验 | — |
-| `task.toml`、`verifier/` | 最小运行配置；测评独占脚本与适配器 | — |
-| `candidates/NN_<name>/` | 按序号编号的每次验证（方案 + 详细验证结果，一眼区分新旧） | 同目录存放大文件（日志、profile、编译缓存等） |
+| 路径 | 说明 |
+| :--- | :--- |
+| `README.md` | 任务主文档：先写**原始任务描述**（目标及模型、硬件、特定/通用场景等约束），再写**基线**（配置与性能数据），最后逐条写**优化记录**（为什么做、做了什么、效果、耗时、经验教训） |
+| `baseline/` | 存放基线相关配置、数据与产物（大文件放远端同路径） |
+| `candidates/NN_<name>/` | 按序号编号的优化候选，每个目录对应 `README.md` 一条优化记录；内部放必要文件、不做严格约束，大文件（日志、profile、缓存等）放远端同路径 |
+| `task.toml`、`verifier/` | 内核最小运行配置；测评独占脚本与适配器 |
 
 - **只读边界**：`harness/kernel/`、`bin/`、`tests/`、`harness/state/` 对优化 Agent 只读禁改；`kernel-seal` 仅限人工维护者。
 

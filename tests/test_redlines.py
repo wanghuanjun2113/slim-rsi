@@ -65,6 +65,8 @@ class RedlineTests(unittest.TestCase):
         self.assertTrue(i1["task_id"].endswith("_01_q36_h1_lat"))
         self.assertTrue(i2["task_id"].endswith("_02_q38_h1_lat"))
         self.assertTrue((Path(i1["local_dir"]) / "README.md").is_file())
+        self.assertTrue((Path(i1["local_dir"]) / "baseline").is_dir())
+        self.assertTrue((Path(i1["local_dir"]) / "candidates").is_dir())
         self.assertEqual(i1["remote_dir"], f"/remote/s4/{i1['task_id']}")
         self.assertEqual(load_task_config(self.cfg, "t1").remote_root, "/remote/s4/t1")
         self.assertTrue(self._eval("l2", "stock", "stock_ref")["passed"])

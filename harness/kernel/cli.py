@@ -20,6 +20,7 @@ def _init_task(cfg, slug: str = "", host: str | None = None) -> dict[str, Any]:
     tid = f"{day}_{max(seqs, default=0) + 1:02d}" + (f"_{clean}" if clean else "")
     dst = tdir / tid
     shutil.copytree(tdir / "_template", dst)
+    (dst / "baseline").mkdir(exist_ok=True)
     (dst / "candidates").mkdir(exist_ok=True)
     hinfo = load_host(cfg, host)
     for fname in ("task.toml", "README.md"):

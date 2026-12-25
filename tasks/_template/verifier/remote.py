@@ -4,7 +4,7 @@ from __future__ import annotations
 import json, sys, time
 
 def start_server(req: dict) -> object:
-    raise NotImplementedError("Start inference server on req['devices'] & req['port'] under req['remote_root']/candidates/<candidate>.")
+    raise NotImplementedError("Start inference server on req['devices'] & req['port'] under req['remote_root']/(baseline|candidates/<candidate>).")
 
 def run_perf(req: dict, srv: object) -> tuple[dict, dict]:
     raise NotImplementedError("Run scenarios with prefix-cache reset; return (perf_by_scenario, actual_dims).")
