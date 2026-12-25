@@ -50,6 +50,56 @@ slim-rsi/
 
 ## 快速使用
 
-1. **启动优化任务**：在仓库根目录开启 Agent 会话，给出模型、硬件与优化目标。Agent 会按 [AGENTS.md](AGENTS.md) 复制 [tasks/_template/README.md](tasks/_template/README.md) 建立 `tasks/YYYYMMDD_NN_<简名>/`，建强基线、做 Profiling 归因并迭代优化。
-2. **正式验收**：合并多个正交有效改动后，由优化 Agent 在 `verifier/` 目录派生独立测试子 Agent 执行 `L2`/`L3` 验收（遵循 [verifier/AGENTS.md](verifier/AGENTS.md)）。
-3. **Harness 自改进复盘**：每完成 2~3 个任务（或遇到严重卡顿），在仓库根目录**新开一个干净会话**，触发项目级 `meta-review` Skill（如直接说“做一次元复盘”），基于任务记录与原始会话轨迹产出最小改动提案，人工确认后以 `meta:` 提交并在后续任务中回验淘汰。
+### 1. 启动优化任务（仓库根目录新开主会话）
+
+在仓库根目录启动 Agent，按 [AGENTS.md](AGENTS.md) 复制模板建任务目录、建强基线、做 Profiling 并迭代优化。可直接参考下面的结构化提示词：
+
+```text
+请按 AGENTS.md 启动一个新的推理性能优化任务：
+
+【配置信息】
+- 服务器：使用 hosts.toml 中的 41_20003（Ascend 310P3，取 4 张空闲卡，按 NUMA 绑核）
+- 推理框架：vLLM / vllm-ascend（使用该主机默认镜像），并行策略 TP=4
+
+【模型信息】
+- 模型：Qwen3.8-27B（路径：/home/models/Qwen3.8-27B，按实际权重路径替换）
+- 精度/模式：非思考模式（关闭 thinking），纯文本推理
+
+【优化目标】
+- 面向通用推理场景（重点关注 8K+1K 中并发与 32K+1K 低并发），显著降低 TTFT 与 TPOT，提升综合吞吐。
+
+【约束条件】
+- 先对原版做合理配置调优并经正式 L2 验收建立强基线，再开始代码级优化；
+- 最终交付须保持输出正确性与公开/盲测精度不劣化（探索期可暂挂精度债，终审前必须清零）；
+- 补丁与交付物收口在当前任务 candidates/ 下，不修改主机公共目录与题库。
+```
+
+### 2. 委派独立正式验收（在 `verifier/` 目录派生测试子 Agent）
+
+优化 Agent 合并多个正交有效改动后，在 `verifier/` 目录派生独立测试子 Agent（遵循 [verifier/AGENTS.md](verifier/AGENTS.md)）。交接提示词示例（对子 Agent 保持客观透明，只传约束与风险面、不干涉选集与盲测）：
+
+```text
+请严格按当前目录 AGENTS.md 执行一次独立正式验收任务：
+
+- 验收等级：L2（--tier l2，独占整机）
+- 硬件与环境：../hosts.toml 中的 41_20003（空闲 4 卡，TP=4），镜像与启动参数见待测目录配置
+- 待测目录：../tasks/20261225_01_qwen38/candidates/03_merged_opt/
+- 口径文件：../tasks/20261225_01_qwen38/eval_spec.json（首次自动冻结，后续复用）
+- 参照结果：../tasks/20261225_01_qwen38/baseline/result.json（用于客观对比统计；若无参照则省略）
+- 原始任务约束：非思考模式纯文本推理，重点覆盖 8K+1K 与 32K+1K 通用场景
+- 改动风险面（仅作加测参考，只增不减）：修改了预填充 Host 调度与 KV Cache 内存布局，请关注长上下文与高并发一致性
+- 输出目录：../tasks/20261225_01_qwen38/candidates/03_merged_opt/eval_l2/（完成后核实卡与端口释放）
+```
+
+> 注：若需做最终上线前的长稳与全量精度复核，只需将验收等级改为 `L3（--tier l3）`。
+
+### 3. 启动 Harness 自改进复盘（仓库根目录新开干净会话）
+
+每完成 2~3 个任务（或单次任务出现明显效率瓶颈），在仓库根目录**新开一个干净会话**触发项目级 `meta-review` Skill（[.agents/skills/meta-review/SKILL.md](.agents/skills/meta-review/SKILL.md)）：
+
+```text
+请使用 meta-review skill 对最近已完成的任务做一次元复盘：
+1. 先检查上一轮 meta: 提交在近期任务中是否真正起效（无效请提议 git revert）；
+2. 结合 tasks/ 下最近 2~3 个任务的 README.md 过程观测与原始会话轨迹，定位主要耗时浪费与流程摩擦；
+3. 按四分流归因与减法原则给出 1~3 个最小高杠杆改进提案，先输出报告和改动思路，等我确认后再修改文件。
+```
