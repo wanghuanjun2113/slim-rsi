@@ -36,11 +36,6 @@ def load_runs(cfg: KernelConfig, task_id: str | None = None) -> list[dict[str, A
     rows = [json.loads(l) for l in cfg.ledger_path.read_text("utf-8").splitlines() if l.strip()]
     return [r for r in rows if r.get("task_id") == task_id] if task_id else rows
 
-def append_steering(cfg: KernelConfig, message: str) -> Path:
-    p = cfg.root / "harness/memory/steering.md"; p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("a", encoding="utf-8") as fh: fh.write(f"- [{utc_now()}] {message.strip()}\n")
-    return p
-
 def get_anchors(runs: list[dict[str, Any]], tier: str, task_cfg_sha: str | None = None,
                 perf_proto_sha: str | None = None) -> tuple[dict[str, Any] | None, dict[str, float], dict[str, Any] | None]:
     scoped = [r for r in runs if not (task_cfg_sha and r.get("task_config_sha256") and r["task_config_sha256"] != task_cfg_sha)]

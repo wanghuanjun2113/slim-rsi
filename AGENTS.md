@@ -6,7 +6,6 @@
 - **不可变内核底线**：严禁修改 `harness/kernel/`、`bin/`、`tests/`、`harness/state/`；严禁运行 `kernel-seal`（仅人工维护者可用）。
 - **角色与权限隔离**：优化 Agent（主会话）负责剖析、开发、L0-/L0 自检与冻结交付包（`hash-bundle`），禁自跑 `eval` 或改测评脚本；独立测评 Agent（`inference_verifier`）独占 `eval`、冻结盲测与核验释放，禁改被测代码。
 - **账本唯一源与精度红线**：未通过 `./bin/harness-ctl eval` 写入 `harness/state/ledger.jsonl` 的成绩一律无效；公开精度劣化无效，`inconclusive` 永不自动放行，后续 L2 复测失败自动撤榜，不同协议/长度不可直接对比。
-- **实时纠偏优先**：每轮开始先读 `harness/memory/steering.md`。
 
 ## 2. 配置信息
 - **固定机器清单**：可用远程机登记于本机 `harness/hosts.toml`（模板见 `harness/hosts.example.toml`，含 SSH、卡型/数量、NUMA 映射、共享属性、远端根目录与权重/镜像路径）；`task.toml` 写 `host = "<name>"` 引用，绝不把单机特殊逻辑塞进内核。

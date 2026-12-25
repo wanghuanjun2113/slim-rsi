@@ -7,7 +7,7 @@ from typing import Any
 from .config import load_config, load_host, load_task_config
 from .evaluator import VALID_ROLES, evaluate
 from .guard import check_guard, write_seal
-from .ledger import append_steering, hash_bundle, leaderboard, load_runs
+from .ledger import hash_bundle, leaderboard, load_runs
 from .slots import SlotManager
 
 def _emit(data: Any) -> None: print(json.dumps(data, indent=2, ensure_ascii=False))
@@ -34,7 +34,6 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("guard-check").add_argument("--repo", default=".")
     sub.add_parser("kernel-seal")
     sub.add_parser("hash-bundle").add_argument("bundle_dir")
-    sub.add_parser("steer").add_argument("message")
     it = sub.add_parser("init-task"); it.add_argument("slug"); it.add_argument("--host")
     ev = sub.add_parser("eval")
     ev.add_argument("--task", required=True); ev.add_argument("--tier", required=True, choices=["l1", "l2", "l3"])
@@ -50,7 +49,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "guard-check": rep = check_guard(cfg, Path(args.repo)); _emit(rep); return 0 if rep["passed"] else 1
     if args.cmd == "kernel-seal": path, sha = write_seal(cfg); _emit({"seal_path": str(path), "kernel_sha256": sha}); return 0
     if args.cmd == "hash-bundle": _emit({"bundle_dir": str(Path(args.bundle_dir).resolve()), "sha256": hash_bundle(Path(args.bundle_dir))}); return 0
-    if args.cmd == "steer": _emit({"steering_file": str(append_steering(cfg, args.message))}); return 0
     if args.cmd == "init-task": _emit(_init_task(cfg, args.slug, args.host)); return 0
     if args.cmd == "status":
         tcfg = load_task_config(cfg, args.task) if args.task else None
