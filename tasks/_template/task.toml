@@ -1,10 +1,10 @@
 [task]
 task_id = "CHANGE_ME_task_id"
+host = "CHANGE_ME_host"
 adapter_cmd = ["python3", "tasks/CHANGE_ME_task_id/verifier/adapter.py"]
 default_tp = 4
 primary_metrics = ["ttft_ms", "tpot_ms"]
 total_budget_card_min = 600
-hardware = "CHANGE_ME_hardware"
 model = "CHANGE_ME_model"
 image = "CHANGE_ME_image"
 description = "One-line optimization objective"

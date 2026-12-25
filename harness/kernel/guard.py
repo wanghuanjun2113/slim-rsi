@@ -10,23 +10,18 @@ def _norm(p: str) -> str: return p.replace("\\", "/").lstrip("./")
 def _lines(p: Path) -> int: return len(p.read_text("utf-8").splitlines()) if p.is_file() else 0
 
 def _kernel_files(root: Path, seal_rel: str) -> list[Path]:
-    seal = _norm(seal_rel)
-    kdir, ctl = root / "harness/kernel", root / "bin/harness-ctl"
+    seal, kdir, ctl = _norm(seal_rel), root / "harness/kernel", root / "bin/harness-ctl"
     files = [p for p in kdir.rglob("*") if p.is_file() and "__pycache__" not in p.parts
              and not p.name.endswith(".pyc") and _norm(p.relative_to(root).as_posix()) != seal] if kdir.exists() else []
-    if ctl.is_file(): files.append(ctl)
-    return sorted(files, key=lambda x: x.relative_to(root).as_posix())
+    return sorted(files + ([ctl] if ctl.is_file() else []), key=lambda x: x.relative_to(root).as_posix())
 
 def kernel_fingerprint(cfg: KernelConfig) -> str:
     h = hashlib.sha256()
-    for f in _kernel_files(cfg.root, cfg.guards["kernel_seal_file"]):
-        h.update(f.relative_to(cfg.root).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    for f in _kernel_files(cfg.root, cfg.guards["kernel_seal_file"]): h.update(f.relative_to(cfg.root).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
     return h.hexdigest()
 
 def read_seal(cfg: KernelConfig) -> str | None:
-    if not cfg.seal_path.is_file(): return None
-    return next((s.split()[0] for line in cfg.seal_path.read_text("utf-8").splitlines()
-                 if (s := line.strip()) and not s.startswith("#")), None)
+    return next((s.split()[0] for line in cfg.seal_path.read_text("utf-8").splitlines() if (s := line.strip()) and not s.startswith("#")), None) if cfg.seal_path.is_file() else None
 
 def write_seal(cfg: KernelConfig) -> tuple[Path, str]:
     sha = kernel_fingerprint(cfg)

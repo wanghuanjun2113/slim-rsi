@@ -4,19 +4,16 @@ from __future__ import annotations
 import json, sys, time
 
 def start_server(req: dict) -> object:
-    raise NotImplementedError("Start inference server on req['devices'] & req['port'] and wait until ready.")
+    raise NotImplementedError("Start inference server on req['devices'] & req['port'] under req['remote_root']/runtime.")
 
 def run_perf(req: dict, srv: object) -> tuple[dict, dict]:
-    """Return (perf_by_scenario, actual_dims); reset prefix cache between scenarios."""
-    raise NotImplementedError("Run benchmark scenarios and measure throughput_tok_s / ttft_ms / tpot_ms.")
+    raise NotImplementedError("Run scenarios with prefix-cache reset; return (perf_by_scenario, actual_dims).")
 
 def run_accuracy(req: dict, srv: object) -> tuple[dict, dict]:
-    """L2/L3 only (L1 MUST NOT touch blind public benchmarks). Return (accuracy, accuracy_details)."""
-    raise NotImplementedError("Run public benchmarks; report n, truncated, paired_losses/gains.")
+    raise NotImplementedError("L2/L3 only (L1 MUST NOT touch blind sets); return (accuracy, accuracy_details).")
 
 def stop_and_verify_release(req: dict, srv: object | None) -> str:
-    """Stop server/container and verify devices & port are free; return 'released' only if verified."""
-    return "released"
+    return "released"  # Stop server/container and verify devices & port are free before returning 'released'.
 
 def main() -> int:
     req, srv, t0 = json.loads(sys.stdin.read()), None, time.time()

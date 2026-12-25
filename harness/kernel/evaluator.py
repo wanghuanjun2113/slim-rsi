@@ -152,6 +152,7 @@ def evaluate(cfg: KernelConfig, tier: str, target_repo: Path, candidate: str, *,
         t0 = time.time()
         env = {**os.environ, **slot.env_overrides(), "HARNESS_TASK_ID": tcfg.task_id, "HARNESS_ROLE": role,
                "HARNESS_BUNDLE_SHA256": bundle_sha256 or "", "HARNESS_TIMEOUT_SEC": str(timeout_sec),
+               "HARNESS_HOST_JSON": json.dumps(tcfg.host_info), "HARNESS_REMOTE_ROOT": tcfg.remote_root,
                "HARNESS_SCENARIOS_JSON": json.dumps(req_sc), "HARNESS_BENCHMARKS_JSON": json.dumps(cfg.eval["public_accuracy_benchmarks"])}
         rc, out, err, timed_out = _run_timed([*tcfg.adapter_cmd, "--tier", tier, "--repo", str(target_repo.resolve()), "--candidate", candidate], cfg.root, env, timeout_sec)
         elapsed = round(time.time() - t0, 2)
@@ -184,23 +185,20 @@ def evaluate(cfg: KernelConfig, tier: str, target_repo: Path, candidate: str, *,
         for m in tcfg.primary_metrics:
             if any(_ratio(m, perf.get(s, {}), perf.get(s, {})) is None for s in req_sc): reasons.append(f"Baseline missing metric '{m}'")
     elif role != "confirm" and perf_base:
-        if proto["perf_protocol_sha256"] != perf_base.get("perf_protocol_sha256"):
-            incomp = True; reasons.append("Incomparable performance protocol vs baseline")
+        if proto["perf_protocol_sha256"] != perf_base.get("perf_protocol_sha256"): incomp = True; reasons.append("Incomparable performance protocol vs baseline")
         else:
             bperf, p_w, p_worst = perf_base.get("performance") or {}, [], []
             for m in tcfg.primary_metrics:
                 sc_r = {s: round(r, 4) for s in req_sc if (r := _ratio(m, perf.get(s, {}), bperf.get(s, {}))) is not None}
                 if len(sc_r) != len(req_sc): reasons.append(f"Primary metric '{m}' missing on scenario"); continue
                 mw = round(sum(sc_r[s] * sp["weight"] for s, sp in req_sc.items()) / sum(sp["weight"] for sp in req_sc.values()), 4)
-                mwo = round(min(sc_r.values()), 4); m_sp[m] = {"weighted": mw, "worst": mwo, "scenarios": sc_r}
-                p_w.append(mw); p_worst.append(mwo)
+                mwo = round(min(sc_r.values()), 4); m_sp[m] = {"weighted": mw, "worst": mwo, "scenarios": sc_r}; p_w.append(mw); p_worst.append(mwo)
                 if mwo < float(cfg.eval["min_worst_scenario_ratio"]): reasons.append(f"Worst scenario regression on '{m}': {mwo}")
                 if mw < tcfg.min_primary_metric_ratio: reasons.append(f"Metric '{m}' weighted regression: {mw}")
             if p_w:
                 w_sp, worst_r = round(sum(p_w) / len(p_w), 4), round(min(p_worst), 4)
                 tradeoff = any(v > 1.01 for v in p_w) and (any(v < tcfg.min_primary_metric_ratio for v in p_w) or worst_r < float(cfg.eval["min_worst_scenario_ratio"]))
-                if role == "tuned_baseline" and max(p_w) < 1.0 + float(cfg.eval["min_meaningful_gain"]):
-                    reasons.append(f"tuned_baseline requires gain >= {1.0 + float(cfg.eval['min_meaningful_gain']):.3f}")
+                if role == "tuned_baseline" and max(p_w) < 1.0 + float(cfg.eval["min_meaningful_gain"]): reasons.append(f"tuned_baseline requires gain >= {1.0 + float(cfg.eval['min_meaningful_gain']):.3f}")
 
     if role == "stock_aa":
         passed = not any(k in r.lower() for r in reasons for k in ("missing", "protocol", "false", "cleanup"))

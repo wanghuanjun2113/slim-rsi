@@ -1,6 +1,5 @@
 """Multi-instance GPU/NPU slot slicing with per-device fcntl locks and exclusive mode."""
 from __future__ import annotations
-
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 import fcntl, json, os, time
@@ -8,32 +7,26 @@ from pathlib import Path
 from typing import Iterator
 from .config import KernelConfig
 
-class SlotBusyError(RuntimeError):
-    pass
+class SlotBusyError(RuntimeError): pass
 
 @dataclass(frozen=True)
 class GPUSlot:
     slot_id: int; gpus: tuple[int, ...]; port: int; numa_hint: int; cache_dir: str
-
     def env_overrides(self) -> dict[str, str]:
         vis, base = ",".join(map(str, self.gpus)), Path(self.cache_dir)
         for sub in ("triton", "inductor", "tmp"): (base / sub).mkdir(parents=True, exist_ok=True)
         return {"CUDA_VISIBLE_DEVICES": vis, "ASCEND_RT_VISIBLE_DEVICES": vis, "HARNESS_VISIBLE_DEVICES": vis,
                 "HARNESS_TP_SIZE": str(len(self.gpus)), "HARNESS_SLOT_ID": str(self.slot_id),
                 "HARNESS_PORT": str(self.port), "HARNESS_NUMA_HINT": str(self.numa_hint),
-                "TRITON_CACHE_DIR": str(base / "triton"), "TORCHINDUCTOR_CACHE_DIR": str(base / "inductor"),
-                "TMPDIR": str(base / "tmp")}
-
+                "TRITON_CACHE_DIR": str(base / "triton"), "TORCHINDUCTOR_CACHE_DIR": str(base / "inductor"), "TMPDIR": str(base / "tmp")}
     def to_dict(self) -> dict: return {**asdict(self), "gpus": list(self.gpus)}
 
 def compute_slots(cfg: KernelConfig, tp_size: int | None = None) -> list[GPUSlot]:
     total, tp = int(cfg.resources["total_gpus"]), int(tp_size or cfg.resources["default_tp"])
     if tp <= 0 or tp > total: raise ValueError(f"Invalid tp_size={tp} for total_gpus={total}")
     half, cache_root = max(1, total // 2), cfg.root / cfg.resources["cache_root"]
-    return [GPUSlot(i, tuple(range(i * tp, (i + 1) * tp)),
-                    int(cfg.resources["base_port"]) + i * tp * int(cfg.resources["port_stride"]),
-                    0 if i * tp < half else 1, str((cache_root / f"tp{tp}_slot{i}").resolve()))
-            for i in range(total // tp)]
+    return [GPUSlot(i, tuple(range(i * tp, (i + 1) * tp)), int(cfg.resources["base_port"]) + i * tp * int(cfg.resources["port_stride"]),
+                    0 if i * tp < half else 1, str((cache_root / f"tp{tp}_slot{i}").resolve())) for i in range(total // tp)]
 
 class SlotManager:
     def __init__(self, cfg: KernelConfig) -> None:
@@ -46,8 +39,7 @@ class SlotManager:
             fh = (self.lock_dir / f"gpu_{g}.lock").open("a+")
             try: fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError: fh.close(); self._release(handles); return None
-            fh.seek(0); fh.truncate()
-            fh.write(json.dumps({"gpu": g, "pid": os.getpid(), "owner": owner, "ts": time.time()}) + "\n")
+            fh.seek(0); fh.truncate(); fh.write(json.dumps({"gpu": g, "pid": os.getpid(), "owner": owner, "ts": time.time()}) + "\n")
             fh.flush(); handles.append(fh)
         return handles
 
@@ -82,6 +74,5 @@ class SlotManager:
                     try: yield slot
                     finally: self._release(handles)
                     return
-            if time.time() >= deadline:
-                raise SlotBusyError("Exclusive node busy" if exclusive else f"No free slot (tp={tp_size}, slot={slot_id})")
+            if time.time() >= deadline: raise SlotBusyError("Exclusive node busy" if exclusive else f"No free slot (tp={tp_size}, slot={slot_id})")
             time.sleep(0.05)

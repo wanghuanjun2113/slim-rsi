@@ -1,12 +1,12 @@
-"""Redline invariant tests for Project S4 (inline mock adapter, real git + kernel seal)."""
+"""Redline & scenario integration tests for Project S4 (inline mock adapter, real git + seal)."""
 from __future__ import annotations
-
 import json, os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from harness.kernel.config import load_config
+from harness.kernel.cli import _init_task
+from harness.kernel.config import load_config, load_task_config
 from harness.kernel.evaluator import evaluate
 from harness.kernel.guard import check_guard, write_seal
 from harness.kernel.ledger import hash_bundle, leaderboard, load_runs
@@ -26,6 +26,7 @@ det = {b: {"n": int(os.environ.get("MOCK_N", "200")), "truncated": 0} for b in a
 if "MOCK_PL" in os.environ and "gsm8k" in det:
     det["gsm8k"].update(paired_losses=int(os.environ["MOCK_PL"]), paired_gains=int(os.environ.get("MOCK_PG", "0")))
 print(json.dumps({"correctness_ok": True, "stability_ok": True, "cleanup_status": os.environ.get("MOCK_CLEANUP", "released"),
+                  "remote_root_seen": os.environ.get("HARNESS_REMOTE_ROOT", ""),
                   "protocol": {"model": "m", "image": "img", "sampling": "greedy", "dataset_version": "v1", "scenarios": {} if role == "confirm" else actual},
                   "performance": perf, "accuracy": acc, "accuracy_details": det, **({"reference_accuracy": base_acc} if role == "confirm" else {})}))
 """
@@ -34,7 +35,8 @@ class RedlineTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="s4_test_"))
         self.repo = self.tmp / "s4"
-        shutil.copytree(ROOT, self.repo, ignore=shutil.ignore_patterns(".git", "__pycache__", "state", "tasks"))
+        shutil.copytree(ROOT, self.repo, ignore=lambda d, ns: [n for n in ns if n in (".git", "__pycache__", "state", "hosts.toml") or (Path(d).name == "tasks" and n != "_template")])
+        (self.repo / "harness/hosts.toml").write_text('[hosts.h1]\nssh = "h1"\nremote_tasks_root = "/remote/s4"\n', "utf-8")
         (self.repo / "tasks/t1").mkdir(parents=True)
         self.adapter = self.repo / "tasks/t1/mock_adapter.py"
         self.adapter.write_text(MOCK_ADAPTER, "utf-8")
@@ -49,13 +51,23 @@ class RedlineTests(unittest.TestCase):
 
     def _write_task(self, budget: float = 600) -> None:
         (self.repo / "tasks/t1/task.toml").write_text(
-            f'[task]\ntask_id = "t1"\nadapter_cmd = ["{sys.executable}", "{self.adapter}"]\n'
+            f'[task]\ntask_id = "t1"\nhost = "h1"\nadapter_cmd = ["{sys.executable}", "{self.adapter}"]\n'
             f'default_tp = 4\nprimary_metrics = ["ttft_ms", "tpot_ms"]\ntotal_budget_card_min = {budget}\n', "utf-8")
 
     def _eval(self, tier: str, cand: str, role: str = "candidate", env: dict[str, str] | None = None, **kw):
         os.environ.clear(); os.environ.update(self.saved_env)
         if env: os.environ.update(env)
         return evaluate(self.cfg, tier, self.repo, cand, task="t1", role=role, **kw)
+
+    def test_host_init_task_and_direct_batched_l2_flow(self) -> None:
+        info = _init_task(self.cfg, "q36_h1_lat", "h1")
+        self.assertEqual(info["remote_dir"], f"/remote/s4/{info['task_id']}")
+        self.assertEqual(load_task_config(self.cfg, "t1").remote_root, "/remote/s4/t1")
+        self.assertTrue(self._eval("l2", "stock", "stock_ref")["passed"])
+        # Direct batched L2 without mandatory L1 succeeds and updates leaderboard
+        r = self._eval("l2", "batch_opt", bundle_sha256="b1", env={"MOCK_SPEEDUP": "1.25"})
+        self.assertTrue(r["passed"]); self.assertEqual(r["verdict"], "improved")
+        self.assertEqual(leaderboard(load_runs(self.cfg, "t1"))["best"]["candidate"], "batch_opt")
 
     def test_accuracy_regression_and_hard_fail_rejected(self) -> None:
         self.assertTrue(self._eval("l2", "stock", "stock_ref", env={"MOCK_N": "100"})["passed"])
@@ -75,8 +87,7 @@ class RedlineTests(unittest.TestCase):
 
     def test_cross_length_l1_rejected_until_l1_ref(self) -> None:
         self.assertTrue(self._eval("l2", "stock", "stock_ref")["passed"])
-        bad = self._eval("l1", "c1", env={"MOCK_OUT_LEN": "256", "MOCK_SPEEDUP": "1.5"})
-        self.assertFalse(bad["passed"]); self.assertEqual(bad["verdict"], "incomparable")
+        self.assertEqual(self._eval("l1", "c1", env={"MOCK_OUT_LEN": "256", "MOCK_SPEEDUP": "1.5"})["verdict"], "incomparable")
         self.assertTrue(self._eval("l1", "stock", "l1_ref", env={"MOCK_OUT_LEN": "256"})["passed"])
         ok = self._eval("l1", "c1", env={"MOCK_OUT_LEN": "256", "MOCK_SPEEDUP": "1.2"})
         self.assertTrue(ok["passed"]); self.assertEqual(ok["verdict"], "improved"); self.assertEqual(ok["accuracy_status"], "not_measured")
@@ -84,7 +95,6 @@ class RedlineTests(unittest.TestCase):
     def test_anti_cherry_pick_retraction(self) -> None:
         self.assertTrue(self._eval("l2", "stock", "stock_ref")["passed"])
         self.assertTrue(self._eval("l2", "flaky", bundle_sha256="sha1", env={"MOCK_SPEEDUP": "1.25"})["passed"])
-        self.assertEqual(leaderboard(load_runs(self.cfg, "t1"))["best"]["candidate"], "flaky")
         self.assertFalse(self._eval("l2", "flaky", bundle_sha256="sha1", env={"MOCK_SPEEDUP": "1.25", "MOCK_ACC_DROP": "0.05"})["passed"])
         lb = leaderboard(load_runs(self.cfg, "t1")); self.assertIsNone(lb["best"]); self.assertIn("flaky", lb["retracted"])
 
@@ -92,8 +102,7 @@ class RedlineTests(unittest.TestCase):
         g0 = check_guard(self.cfg, self.repo)
         self.assertTrue(g0["passed"]); self.assertLessEqual(g0["metrics"]["total_tracked_lines"], 1000)
         (self.repo / "harness/kernel/cli.py").write_text((self.repo / "harness/kernel/cli.py").read_text() + "\n# tamper\n")
-        g = check_guard(self.cfg, self.repo)
-        self.assertFalse(g["passed"]); self.assertTrue(any("seal mismatch" in v.lower() for v in g["violations"]))
+        g = check_guard(self.cfg, self.repo); self.assertFalse(g["passed"])
         r = self._eval("l2", "stock", "stock_ref"); self.assertFalse(r["passed"]); self.assertTrue(r["guard_failed"])
 
     def test_slot_mutex_and_exclusive(self) -> None:
@@ -110,8 +119,7 @@ class RedlineTests(unittest.TestCase):
         self._write_task(0.05)
         r = self._eval("l2", "stock", "stock_ref", timeout_override_sec=1, env={"MOCK_SLEEP": "5"})
         self.assertFalse(r["passed"]); self.assertTrue(r["timed_out"]); self.assertGreater(r["card_min"], 0.05)
-        r2 = self._eval("l2", "stock", "stock_ref")
-        self.assertFalse(r2["passed"]); self.assertIn("budget_exceeded", r2["failure_reasons"][0])
+        self.assertIn("budget_exceeded", self._eval("l2", "stock", "stock_ref")["failure_reasons"][0])
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,14 +19,12 @@ def hash_bundle(bundle_dir: Path) -> str:
     for p in sorted(root.rglob("*"), key=lambda x: x.relative_to(root).as_posix()):
         if "__pycache__" in p.parts or p.name.endswith(".pyc") or p.name == ".DS_Store": continue
         if p.is_symlink() and not p.resolve().is_relative_to(root): raise ValueError(f"Symlink escapes bundle: {p}")
-        if p.is_file():
-            h.update(p.relative_to(root).as_posix().encode() + b"\0" + p.read_bytes() + b"\0"); count += 1
+        if p.is_file(): h.update(p.relative_to(root).as_posix().encode() + b"\0" + p.read_bytes() + b"\0"); count += 1
     if count == 0: raise ValueError(f"Empty bundle directory: {root}")
     return h.hexdigest()
 
 def append_run(cfg: KernelConfig, record: dict[str, Any]) -> dict[str, Any]:
-    rec = {"ts": utc_now(), **record}
-    cfg.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    rec = {"ts": utc_now(), **record}; cfg.ledger_path.parent.mkdir(parents=True, exist_ok=True)
     with cfg.ledger_path.open("a+", encoding="utf-8") as fh:
         fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
         try: fh.write(json.dumps(rec, ensure_ascii=False) + "\n"); fh.flush()
@@ -35,12 +33,11 @@ def append_run(cfg: KernelConfig, record: dict[str, Any]) -> dict[str, Any]:
 
 def load_runs(cfg: KernelConfig, task_id: str | None = None) -> list[dict[str, Any]]:
     if not cfg.ledger_path.is_file(): return []
-    rows = [json.loads(line) for line in cfg.ledger_path.read_text("utf-8").splitlines() if line.strip()]
+    rows = [json.loads(l) for l in cfg.ledger_path.read_text("utf-8").splitlines() if l.strip()]
     return [r for r in rows if r.get("task_id") == task_id] if task_id else rows
 
 def append_steering(cfg: KernelConfig, message: str) -> Path:
-    p = cfg.root / "harness/memory/steering.md"
-    p.parent.mkdir(parents=True, exist_ok=True)
+    p = cfg.root / "harness/memory/steering.md"; p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as fh: fh.write(f"- [{utc_now()}] {message.strip()}\n")
     return p
 
