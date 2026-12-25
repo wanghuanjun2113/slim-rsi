@@ -1,0 +1,40 @@
+# Immutable Kernel Config (Human-gated; Optimizer must NOT modify)
+[resources]
+total_gpus = 8
+default_tp = 4
+base_port = 8000
+port_stride = 10
+cache_root = "harness/state/tmp_caches"
+lock_dir = "harness/state/slot_locks"
+
+[time_box]
+baseline_tuning_min = 60
+l1_eval_sec = 600
+l2_eval_sec = 1800
+l3_eval_sec = 28800
+
+[eval]
+primary_metrics = ["throughput_tok_s"]
+accuracy_max_drop = 0.005
+accuracy_hard_fail_drop = 0.03
+accuracy_z_score = 1.96
+max_truncation_rate = 0.10
+min_worst_scenario_ratio = 0.98
+min_primary_metric_ratio = 0.995
+min_meaningful_gain = 0.015
+max_confirm_attempts = 1
+public_accuracy_benchmarks = ["gsm8k", "mmlu_pro", "gpqa_diamond"]
+
+[eval.scenarios]
+8k_1k_c4 = { input_len = 8192, output_len = 1024, concurrency = 4, weight = 0.30, tiers = ["l1", "l2", "l3"] }
+8k_1k_c8 = { input_len = 8192, output_len = 1024, concurrency = 8, weight = 0.30, tiers = ["l2", "l3"] }
+32k_1k_c2 = { input_len = 32768, output_len = 1024, concurrency = 2, weight = 0.20, tiers = ["l1", "l2", "l3"] }
+32k_1k_c1 = { input_len = 32768, output_len = 1024, concurrency = 1, weight = 0.20, tiers = ["l2", "l3"] }
+
+[guards]
+kernel_seal_file = "harness/kernel/KERNEL.sha256"
+forbidden_paths = ["bin/", "harness/kernel/", "harness/state/", "tests/"]
+max_agents_md_lines = 45
+max_policy_chars = 6000
+max_kernel_lines = 650
+max_total_tracked_lines = 1000
